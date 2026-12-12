@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ASM TRADE - Stocks, F&O Option Chain, Pro Chart & Custom Script</title>
+  <title>ASM TRADE - All NSE Stocks, Options, Pro Chart & Custom Script</title>
   <style>
     :root {
       --bg: #131722;
@@ -208,7 +208,7 @@
       <div class="brand-tag">ASM <span>TRADE</span></div>
       <div class="sep"></div>
       <button class="sym-btn" onclick="openDrawer('drawerWatchlist', document.getElementById('navWatchlist'))">
-        <span id="activeSymText">NIFTY 50</span> <span style="color:var(--gold);font-size:10px;">▼</span>
+        <span id="activeSymText">NIFTY 50</span> <span style="color:var(--gold);font-size:10px;">▼ ALL</span>
       </button>
       <div class="sep"></div>
       <select id="tfSelect" class="tf-select" onchange="onTimeframeChange(this.value)">
@@ -281,7 +281,7 @@
 
   <!-- BOTTOM NAVIGATION -->
   <div class="bottom-nav">
-    <button class="nav-btn" id="navWatchlist" onclick="openDrawer('drawerWatchlist', this)"><span>🔍</span>Stocks</button>
+    <button class="nav-btn" id="navWatchlist" onclick="openDrawer('drawerWatchlist', this)"><span>🔍</span>All Stocks</button>
     <button class="nav-btn active" id="navChart" onclick="closeAllDrawers(this)"><span>📈</span>Chart</button>
     <button class="nav-btn" id="navOptions" onclick="openDrawer('drawerOptions', this)"><span>⛓</span>Options</button>
     <button class="nav-btn" id="navScript" onclick="openDrawer('drawerIndicators', this)"><span>ƒx</span>Script</button>
@@ -289,7 +289,34 @@
     <button class="nav-btn" id="navBroker" onclick="openDrawer('drawerBroker', this)"><span>🔌</span>API</button>
   </div>
 
-  <!-- DRAWER 1: F&O OPTION CHAIN (CE / PE STRIKES) -->
+  <!-- DRAWER 1: ALL NSE STOCKS SEARCH & WATCHLIST -->
+  <div id="drawerWatchlist" class="drawer">
+    <div class="card">
+      <div class="card-hdr">
+        <span>All NSE Indices & Listed Stocks (<span id="stockCountBadge">250+</span>)</span>
+        <button onclick="closeAllDrawers()" style="background:none;border:none;color:#fff;font-size:16px;">✕</button>
+      </div>
+
+      <input type="text" id="stockSearchInput" oninput="handleLiveStockSearch()" placeholder="Search ANY NSE stock (e.g. ZOMATO, SUZLON, IREDA, BEL, TATA, HDFC)..." />
+
+      <div class="cat-tabs">
+        <button class="cat-btn active" onclick="setStockCategory('ALL', this)">All Stocks (<span id="allTabCount">250</span>)</button>
+        <button class="cat-btn" onclick="setStockCategory('FAV', this)">⭐ Watchlist</button>
+        <button class="cat-btn" onclick="setStockCategory('INDEX', this)">Indices</button>
+        <button class="cat-btn" onclick="setStockCategory('FO', this)">F&O Stocks</button>
+      </div>
+
+      <div style="display:flex;gap:6px;margin-bottom:10px;">
+        <input type="text" id="directSymbolInput" placeholder="Type ANY exact NSE symbol (e.g. KPITTECH, CDSL, BSE)" style="margin-bottom:0;" />
+        <button onclick="loadDirectSymbol()" style="background:var(--green);color:#fff;border:none;padding:0 12px;border-radius:4px;font-weight:700;font-size:12px;white-space:nowrap;">Open Chart</button>
+      </div>
+
+      <div id="searchStatusMsg" style="font-size:11px;color:var(--gold);margin-bottom:6px;display:none;"></div>
+      <div id="watchlistItems"></div>
+    </div>
+  </div>
+
+  <!-- DRAWER 2: F&O OPTION CHAIN -->
   <div id="drawerOptions" class="drawer">
     <div class="card">
       <div class="card-hdr">
@@ -336,32 +363,6 @@
           <tbody id="optionChainBody"></tbody>
         </table>
       </div>
-    </div>
-  </div>
-
-  <!-- DRAWER 2: ALL NSE STOCKS SEARCH & WATCHLIST -->
-  <div id="drawerWatchlist" class="drawer">
-    <div class="card">
-      <div class="card-hdr">
-        <span>All NSE Indices & Listed Stocks (<span id="stockCountBadge">120+</span>)</span>
-        <button onclick="closeAllDrawers()" style="background:none;border:none;color:#fff;font-size:16px;">✕</button>
-      </div>
-
-      <input type="text" id="stockSearchInput" oninput="filterStockList()" placeholder="Search any NSE stock (e.g. ZOMATO, SUZLON, BEL, TATA, HDFC)..." />
-
-      <div class="cat-tabs">
-        <button class="cat-btn active" onclick="setStockCategory('ALL', this)">All Stocks</button>
-        <button class="cat-btn" onclick="setStockCategory('FAV', this)">⭐ Watchlist</button>
-        <button class="cat-btn" onclick="setStockCategory('INDEX', this)">Indices</button>
-        <button class="cat-btn" onclick="setStockCategory('NIFTY100', this)">Nifty 100</button>
-      </div>
-
-      <div style="display:flex;gap:6px;margin-bottom:10px;">
-        <input type="text" id="directSymbolInput" placeholder="Or type exact NSE ticker (e.g. IREDA, HUDCO)" style="margin-bottom:0;" />
-        <button onclick="loadDirectSymbol()" style="background:var(--green);color:#fff;border:none;padding:0 12px;border-radius:4px;font-weight:700;font-size:12px;white-space:nowrap;">Open Chart</button>
-      </div>
-
-      <div id="watchlistItems"></div>
     </div>
   </div>
 
@@ -437,7 +438,6 @@ return candles.map(c => (ema = c.close * k + ema * (1 - k)));</textarea>
   </div>
 
   <script>
-    // --- F&O LOT SIZES & STRIKE STEPS ---
     const FO_CONFIG = {
       "NIFTY 50":   { step: 50,  lot: 75 },
       "BANK NIFTY": { step: 100, lot: 30 },
@@ -449,727 +449,45 @@ return candles.map(c => (ema = c.close * k + ema * (1 - k)));</textarea>
       "TATAMOTORS": { step: 5,   lot: 550 }
     };
 
-    // --- NSE INDICES & STOCKS DATABASE ---
-    let ALL_STOCKS = [
-      { sym: "NIFTY 50", yahoo: "%5ENSEI", name: "NSE Nifty 50 Index", cat: "INDEX", base: 25921.80 },
-      { sym: "BANK NIFTY", yahoo: "%5ENSEBANK", name: "NSE Nifty Bank Index", cat: "INDEX", base: 53410.00 },
-      { sym: "FINNIFTY", yahoo: "NIFTY_FIN_SERVICE.NS", name: "Nifty Financial Services", cat: "INDEX", base: 24120.00 },
-      { sym: "MIDCPNIFTY", yahoo: "NIFTY_MID_SELECT.NS", name: "Nifty Midcap Select", cat: "INDEX", base: 12850.00 },
-      { sym: "SENSEX", yahoo: "%5EBSESN", name: "BSE Sensex Index", cat: "INDEX", base: 85120.00 },
-      { sym: "RELIANCE", yahoo: "RELIANCE.NS", name: "Reliance Industries Ltd.", cat: "NIFTY100", base: 1295.40 },
-      { sym: "TCS", yahoo: "TCS.NS", name: "Tata Consultancy Services Ltd.", cat: "NIFTY100", base: 4120.00 },
-      { sym: "HDFCBANK", yahoo: "HDFCBANK.NS", name: "HDFC Bank Ltd.", cat: "NIFTY100", base: 1745.00 },
-      { sym: "ICICIBANK", yahoo: "ICICIBANK.NS", name: "ICICI Bank Ltd.", cat: "NIFTY100", base: 1288.00 },
-      { sym: "BHARTIARTL", yahoo: "BHARTIARTL.NS", name: "Bharti Airtel Ltd.", cat: "NIFTY100", base: 1640.00 },
-      { sym: "SBIN", yahoo: "SBIN.NS", name: "State Bank of India", cat: "NIFTY100", base: 842.00 },
-      { sym: "INFY", yahoo: "INFY.NS", name: "Infosys Ltd.", cat: "NIFTY100", base: 1890.00 },
-      { sym: "ITC", yahoo: "ITC.NS", name: "ITC Ltd.", cat: "NIFTY100", base: 482.00 },
-      { sym: "HINDUNILVR", yahoo: "HINDUNILVR.NS", name: "Hindustan Unilever Ltd.", cat: "NIFTY100", base: 2490.00 },
-      { sym: "LT", yahoo: "LT.NS", name: "Larsen & Toubro Ltd.", cat: "NIFTY100", base: 3680.00 },
-      { sym: "BAJFINANCE", yahoo: "BAJFINANCE.NS", name: "Bajaj Finance Ltd.", cat: "NIFTY100", base: 7120.00 },
-      { sym: "HCLTECH", yahoo: "HCLTECH.NS", name: "HCL Technologies Ltd.", cat: "NIFTY100", base: 1865.00 },
-      { sym: "MARUTI", yahoo: "MARUTI.NS", name: "Maruti Suzuki India Ltd.", cat: "NIFTY100", base: 11450.00 },
-      { sym: "SUNPHARMA", yahoo: "SUNPHARMA.NS", name: "Sun Pharmaceutical Industries", cat: "NIFTY100", base: 1810.00 },
-      { sym: "ADANIENT", yahoo: "ADANIENT.NS", name: "Adani Enterprises Ltd.", cat: "NIFTY100", base: 2540.00 },
-      { sym: "KOTAKBANK", yahoo: "KOTAKBANK.NS", name: "Kotak Mahindra Bank Ltd.", cat: "NIFTY100", base: 1790.00 },
-      { sym: "TITAN", yahoo: "TITAN.NS", name: "Titan Company Ltd.", cat: "NIFTY100", base: 3420.00 },
-      { sym: "ONGC", yahoo: "ONGC.NS", name: "Oil & Natural Gas Corp", cat: "NIFTY100", base: 268.00 },
-      { sym: "TATAMOTORS", yahoo: "TATAMOTORS.NS", name: "Tata Motors Ltd.", cat: "NIFTY100", base: 795.00 },
-      { sym: "NTPC", yahoo: "NTPC.NS", name: "NTPC Ltd.", cat: "NIFTY100", base: 375.00 },
-      { sym: "AXISBANK", yahoo: "AXISBANK.NS", name: "Axis Bank Ltd.", cat: "NIFTY100", base: 1165.00 },
-      { sym: "WIPRO", yahoo: "WIPRO.NS", name: "Wipro Ltd.", cat: "NIFTY100", base: 575.00 },
-      { sym: "M&M", yahoo: "M%26M.NS", name: "Mahindra & Mahindra Ltd.", cat: "NIFTY100", base: 2980.00 },
-      { sym: "POWERGRID", yahoo: "POWERGRID.NS", name: "Power Grid Corp", cat: "NIFTY100", base: 328.00 },
-      { sym: "COALINDIA", yahoo: "COALINDIA.NS", name: "Coal India Ltd.", cat: "NIFTY100", base: 425.00 },
-      { sym: "HAL", yahoo: "HAL.NS", name: "Hindustan Aeronautics Ltd.", cat: "NIFTY100", base: 4480.00 },
-      { sym: "BEL", yahoo: "BEL.NS", name: "Bharat Electronics Ltd.", cat: "NIFTY100", base: 305.00 },
-      { sym: "TRENT", yahoo: "TRENT.NS", name: "Trent Ltd.", cat: "NIFTY100", base: 6850.00 },
-      { sym: "ZOMATO", yahoo: "ZOMATO.NS", name: "Zomato Ltd.", cat: "NIFTY100", base: 278.00 },
-      { sym: "TATASTEEL", yahoo: "TATASTEEL.NS", name: "Tata Steel Ltd.", cat: "NIFTY100", base: 148.00 },
-      { sym: "JSWSTEEL", yahoo: "JSWSTEEL.NS", name: "JSW Steel Ltd.", cat: "NIFTY100", base: 965.00 },
-      { sym: "HINDALCO", yahoo: "HINDALCO.NS", name: "Hindalco Industries Ltd.", cat: "NIFTY100", base: 655.00 },
-      { sym: "IRFC", yahoo: "IRFC.NS", name: "Indian Railway Finance Corp", cat: "NIFTY100", base: 152.00 },
-      { sym: "RVNL", yahoo: "RVNL.NS", name: "Rail Vikas Nigam Ltd.", cat: "NIFTY100", base: 445.00 },
-      { sym: "SUZLON", yahoo: "SUZLON.NS", name: "Suzlon Energy Ltd.", cat: "NIFTY100", base: 64.50 },
-      { sym: "VEDL", yahoo: "VEDL.NS", name: "Vedanta Ltd.", cat: "NIFTY100", base: 468.00 },
-      { sym: "TATAPOWER", yahoo: "TATAPOWER.NS", name: "Tata Power Company Ltd.", cat: "NIFTY100", base: 422.00 },
-      { sym: "INDUSINDBK", yahoo: "INDUSINDBK.NS", name: "IndusInd Bank Ltd.", cat: "NIFTY100", base: 995.00 },
-      { sym: "IRCTC", yahoo: "IRCTC.NS", name: "IRCTC Ltd.", cat: "NIFTY100", base: 815.00 },
-      { sym: "MAZDOCK", yahoo: "MAZDOCK.NS", name: "Mazagon Dock Shipbuilders", cat: "NIFTY100", base: 4620.00 },
-      { sym: "BHEL", yahoo: "BHEL.NS", name: "Bharat Heavy Electricals", cat: "NIFTY100", base: 245.00 }
-    ];
-
-    async function loadFullNseDirectory() {
-      try {
-        const res = await fetch("https://raw.githubusercontent.com/akashgiri/stocks-list/master/nse-listed-stocks.json");
-        if (!res.ok) return;
-        const json = await res.json();
-        const existingSyms = new Set(ALL_STOCKS.map(s => s.sym));
-        Object.entries(json).forEach(([companyName, ticker]) => {
-          const cleanSym = String(ticker).trim().toUpperCase();
-          if (cleanSym && !existingSyms.has(cleanSym)) {
-            existingSyms.add(cleanSym);
-            ALL_STOCKS.push({ sym: cleanSym, yahoo: `${encodeURIComponent(cleanSym)}.NS`, name: companyName, cat: "NSE_ALL", base: 500.00 });
-          }
-        });
-        document.getElementById("stockCountBadge").textContent = ALL_STOCKS.length.toLocaleString();
-      } catch (e) {
-        document.getElementById("stockCountBadge").textContent = ALL_STOCKS.length;
-      }
-    }
-
-    const TF_YAHOO = {
-      "1m":  { interval: "1m",  range: "1d",  mult: 0.4 },
-      "3m":  { interval: "5m",  range: "1d",  mult: 0.7 },
-      "5m":  { interval: "5m",  range: "5d",  mult: 1.0 },
-      "15m": { interval: "15m", range: "5d",  mult: 1.6 },
-      "30m": { interval: "30m", range: "1mo", mult: 2.2 },
-      "1h":  { interval: "60m", range: "1mo", mult: 3.0 },
-      "4h":  { interval: "60m", range: "3mo", mult: 5.0 },
-      "1d":  { interval: "1d",  range: "6mo", mult: 8.5 },
-      "1wk": { interval: "1wk", range: "2y",  mult: 16.0 }
-    };
-
-    let currentStock = ALL_STOCKS[0];
-    let currentTf = "5m";
-    let stockCategory = "ALL";
-    let favorites = JSON.parse(localStorage.getItem("asm_favs")) || ["NIFTY 50", "BANK NIFTY", "RELIANCE", "TCS", "HDFCBANK", "SBIN", "ZOMATO"];
-    let mode = "PAPER";
-    let activeTool = "CROSS";
-    let candles = [];
-    let drawings = [];
-    let tempLine = null;
-    let crosshair = null;
-    let balance = parseFloat(localStorage.getItem("asm_bal")) || 100000;
-    let positions = JSON.parse(localStorage.getItem("asm_pos")) || [];
-
-    let scripts = JSON.parse(localStorage.getItem("asm_scripts")) || [
-      { id: 1, name: "EMA 9", color: "#00e5ff", enabled: true, code: "const k=2/10; let e=candles[0].close; return candles.map(c=>(e=c.close*k+e*(1-k)));" },
-      { id: 2, name: "EMA 21", color: "#f5b700", enabled: true, code: "const k=2/22; let e=candles[0].close; return candles.map(c=>(e=c.close*k+e*(1-k)));" },
-      { id: 3, name: "VWAP", color: "#e040fb", enabled: true, code: "let pv=0,v=0; return candles.map(c=>{const tp=(c.high+c.low+c.close)/3; pv+=tp*c.vol; v+=c.vol; return pv/v;});" }
-    ];
-
-    // --- POPULATE UPCOMING THURSDAY EXPIRIES ---
-    function initExpiries() {
-      const sel = document.getElementById("ocExpiry");
-      const d = new Date();
-      const opts = [];
-      for (let i = 0; i < 4; i++) {
-        const diff = (4 - d.getDay() + 7) % 7 + i * 7;
-        const exp = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
-        const label = exp.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-        opts.push(`<option value="${label}">${label}</option>`);
-      }
-      sel.innerHTML = opts.join("");
-    }
-
-    // --- RENDER F&O OPTION CHAIN (CE / PE) ---
-    function renderOptionChain() {
-      const undSym = document.getElementById("ocUnderlying").value;
-      const undObj = ALL_STOCKS.find(s => s.sym === undSym) || ALL_STOCKS[0];
-      const fo = FO_CONFIG[undSym] || { step: 50, lot: 50 };
-      const spot = (currentStock.sym === undSym && candles.length > 0) ? candles[candles.length - 1].close : undObj.base;
-
-      document.getElementById("ocSpotText").textContent = `₹${spot.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
-      const atmStrike = Math.round(spot / fo.step) * fo.step;
-
-      const rows = [];
-      for (let offset = -6; offset <= 6; offset++) {
-        const strike = atmStrike + offset * fo.step;
-        const isAtm = strike === atmStrike;
-        const ceIntrinsic = Math.max(0, spot - strike);
-        const peIntrinsic = Math.max(0, strike - spot);
-        const timeVal = Math.max(8, (fo.step * 1.4) * Math.exp(-Math.abs(offset) * 0.28));
-        const ceLtp = +(ceIntrinsic + timeVal).toFixed(2);
-        const peLtp = +(peIntrinsic + timeVal).toFixed(2);
-
-        const ceContract = `${undSym.replace(/\s+/g, "")} ${strike} CE`;
-        const peContract = `${undSym.replace(/\s+/g, "")} ${strike} PE`;
-
-        rows.push(`
-          <tr class="${isAtm ? "atm-row" : ""}">
-            <td class="${strike < spot ? "itm-ce" : ""}">
-              <button class="oc-act-btn btn-c" onclick="openOptionChart('${ceContract}', ${ceLtp}, ${fo.lot})">Chart</button>
-              <button class="oc-act-btn btn-b" onclick="tradeOption('${ceContract}', 'BUY', ${ceLtp}, ${fo.lot})">B</button>
-              <button class="oc-act-btn btn-s" onclick="tradeOption('${ceContract}', 'SELL', ${ceLtp}, ${fo.lot})">S</button>
-            </td>
-            <td class="${strike < spot ? "itm-ce" : ""} up"><strong>₹${ceLtp}</strong></td>
-            <td class="strike-cell">${strike}</td>
-            <td class="${strike > spot ? "itm-pe" : ""} down"><strong>₹${peLtp}</strong></td>
-            <td class="${strike > spot ? "itm-pe" : ""}">
-              <button class="oc-act-btn btn-b" onclick="tradeOption('${peContract}', 'BUY', ${peLtp}, ${fo.lot})">B</button>
-              <button class="oc-act-btn btn-s" onclick="tradeOption('${peContract}', 'SELL', ${peLtp}, ${fo.lot})">S</button>
-              <button class="oc-act-btn btn-c" onclick="openOptionChart('${peContract}', ${peLtp}, ${fo.lot})">Chart</button>
-            </td>
-          </tr>
-        `);
-      }
-      document.getElementById("optionChainBody").innerHTML = rows.join("");
-    }
-
-    function openOptionChart(contractName, ltp, lotSize) {
-      currentStock = { sym: contractName, yahoo: null, name: `${contractName} Option`, cat: "OPTION", base: ltp, isOption: true };
-      document.getElementById("scalpQty").value = lotSize;
-      drawings = [];
-      closeAllDrawers();
-      generateFallbackCandles();
-    }
-
-    function tradeOption(contractName, side, ltp, lotSize) {
-      document.getElementById("scalpQty").value = lotSize;
-      if (mode === "PAPER") {
-        positions.push({ id: Date.now(), symbol: contractName, side, qty: lotSize, entry: ltp });
-        localStorage.setItem("asm_pos", JSON.stringify(positions));
-        updateHud();
-        renderPositions();
-        alert(`PAPER OPTION ${side}: ${lotSize} Qty of ${contractName} @ ₹${ltp}`);
-      } else {
-        executeDirectBrokerOrder(contractName, side, lotSize);
-      }
-    }
-
-    // --- FETCH REAL NSE CANDLE DATA ---
-    async function fetchMarketData() {
-      document.getElementById("activeSymText").textContent = currentStock.sym;
-      if (currentStock.isOption || !currentStock.yahoo) {
-        generateFallbackCandles();
-        return;
-      }
-
-      const tfCfg = TF_YAHOO[currentTf];
-      const url = `https://query1.finance.yahoo.com/v8/finance/chart/${currentStock.yahoo}?interval=${tfCfg.interval}&range=${tfCfg.range}`;
-      const proxy = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
-
-      try {
-        const res = await fetch(proxy);
-        if (!res.ok) throw new Error("Feed error");
-        const json = await res.json();
-        const result = json.chart.result[0];
-        const q = result.indicators.quote[0];
-        const ts = result.timestamp || [];
-
-        const list = [];
-        for (let i = 0; i < q.close.length; i++) {
-          if (q.open[i] != null && q.close[i] != null) {
-            const d = new Date((ts[i] || Date.now() / 1000) * 1000);
-            const label = currentTf.includes("d") || currentTf.includes("wk")
-              ? `${d.getDate()}/${d.getMonth() + 1}`
-              : `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-            list.push({
-              open: +q.open[i].toFixed(2),
-              high: +q.high[i].toFixed(2),
-              low: +q.low[i].toFixed(2),
-              close: +q.close[i].toFixed(2),
-              vol: q.volume[i] || 1500,
-              time: label
-            });
-          }
-        }
-        if (list.length > 8) {
-          candles = list.slice(-75);
-          currentStock.base = result.meta.chartPreviousClose || candles[0].open;
-          updateHud();
-          renderChart();
-          return;
-        }
-      } catch (e) {}
-      generateFallbackCandles();
-    }
-
-    function generateFallbackCandles() {
-      document.getElementById("activeSymText").textContent = currentStock.sym;
-      const mult = TF_YAHOO[currentTf].mult;
-      const base = currentStock.base || 150;
-      const step = Math.max(0.15, base * (currentStock.isOption ? 0.015 : 0.0012));
-      candles = [];
-      let price = Math.max(1, base - step * mult * 4);
-      const now = Date.now();
-      for (let i = 0; i < 70; i++) {
-        const open = price;
-        const chg = (Math.random() - 0.47) * step * mult * 1.6;
-        const close = Math.max(0.5, +(open + chg).toFixed(2));
-        const high = +(Math.max(open, close) + Math.random() * step * mult * 0.7).toFixed(2);
-        const low = Math.max(0.1, +(Math.min(open, close) - Math.random() * step * mult * 0.7).toFixed(2));
-        const d = new Date(now - (70 - i) * 300000);
-        const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-        candles.push({ open, high, low, close, vol: Math.floor(1200 + Math.random() * 4000), time });
-        price = close;
-      }
-      updateHud();
-      renderChart();
-    }
-
-    // --- STOCK SEARCH & WATCHLIST UI ---
-    function setStockCategory(cat, btn) {
-      stockCategory = cat;
-      document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      filterStockList();
-    }
-
-    function filterStockList() {
-      const query = document.getElementById("stockSearchInput").value.trim().toUpperCase();
-      let filtered = ALL_STOCKS.filter(s => {
-        if (stockCategory === "FAV" && !favorites.includes(s.sym)) return false;
-        if (stockCategory === "INDEX" && s.cat !== "INDEX") return false;
-        if (stockCategory === "NIFTY100" && s.cat !== "NIFTY100") return false;
-        if (!query) return true;
-        return s.sym.includes(query) || s.name.toUpperCase().includes(query);
-      });
-
-      const container = document.getElementById("watchlistItems");
-      const displaySlice = filtered.slice(0, 120);
-      if (displaySlice.length === 0) {
-        container.innerHTML = `<div style="padding:14px;color:var(--muted);text-align:center;font-size:12px;">No match — type exact NSE symbol above and tap <strong>Open Chart</strong>.</div>`;
-        return;
-      }
-
-      container.innerHTML = displaySlice.map(s => {
-        const isFav = favorites.includes(s.sym);
-        return `
-          <div class="wl-row" onclick="selectStock('${s.sym.replace(/'/g, "\\'")}')">
-            <div class="wl-info">
-              <div class="wl-sym">${s.sym} <span style="font-size:10px;color:var(--muted);font-weight:400;">· NSE</span></div>
-              <div class="wl-name">${s.name}</div>
-            </div>
-            <button class="star-btn" onclick="event.stopPropagation(); toggleFav('${s.sym.replace(/'/g, "\\'")}')">${isFav ? "★ Saved" : "☆ Add"}</button>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function selectStock(sym) {
-      const found = ALL_STOCKS.find(s => s.sym === sym);
-      if (found) {
-        currentStock = found;
-        if (FO_CONFIG[found.sym]) document.getElementById("scalpQty").value = FO_CONFIG[found.sym].lot;
-        drawings = [];
-        closeAllDrawers();
-        fetchMarketData();
-      }
-    }
-
-    function loadDirectSymbol() {
-      const raw = document.getElementById("directSymbolInput").value.trim().toUpperCase();
-      if (!raw) return;
-      let found = ALL_STOCKS.find(s => s.sym === raw);
-      if (!found) {
-        found = { sym: raw, yahoo: `${encodeURIComponent(raw)}.NS`, name: `${raw} (NSE Equity)`, cat: "NSE_ALL", base: 500 };
-        ALL_STOCKS.unshift(found);
-      }
-      document.getElementById("directSymbolInput").value = "";
-      selectStock(found.sym);
-    }
-
-    function toggleFav(sym) {
-      if (favorites.includes(sym)) favorites = favorites.filter(x => x !== sym);
-      else favorites.push(sym);
-      localStorage.setItem("asm_favs", JSON.stringify(favorites));
-      filterStockList();
-    }
-
-    // --- INDICATOR SCRIPT RUNNER ---
-    function runScript(scriptObj) {
-      try {
-        const fn = new Function("candles", scriptObj.code);
-        return fn(candles);
-      } catch (err) {
-        return [];
-      }
-    }
-
-    // --- CHART RENDERER ---
-    function renderChart() {
-      const canvas = document.getElementById("chartCanvas");
-      if (!canvas || candles.length === 0) return;
-
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.parentElement.getBoundingClientRect();
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      const ctx = canvas.getContext("2d");
-      ctx.scale(dpr, dpr);
-
-      const W = rect.width;
-      const H = rect.height;
-      const axisW = 62;
-      const timeH = 20;
-      const cW = W - axisW;
-      const cH = H - timeH;
-
-      ctx.fillStyle = "#131722";
-      ctx.fillRect(0, 0, W, H);
-
-      let minP = Infinity, maxP = -Infinity;
-      candles.forEach(c => {
-        if (c.low < minP) minP = c.low;
-        if (c.high > maxP) maxP = c.high;
-      });
-      const pad = (maxP - minP) * 0.12 || 2;
-      minP -= pad;
-      maxP += pad;
-      const range = maxP - minP;
-      const toY = p => cH - ((p - minP) / range) * cH;
-      const toP = y => maxP - (y / cH) * range;
-
-      // Grid & Scale
-      ctx.strokeStyle = "#1e222d";
-      ctx.lineWidth = 1;
-      ctx.fillStyle = "#787b86";
-      ctx.font = "10px sans-serif";
-      for (let i = 0; i <= 8; i++) {
-        const y = (cH / 8) * i;
-        const val = maxP - (range / 8) * i;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cW, y); ctx.stroke();
-        ctx.fillText(val.toFixed(2), cW + 5, y + 3);
-      }
-
-      const stepX = cW / candles.length;
-      for (let i = 0; i < candles.length; i += 14) {
-        const x = i * stepX + stepX / 2;
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, cH); ctx.stroke();
-        ctx.fillText(candles[i].time || "", x - 12, H - 6);
-      }
-
-      ctx.strokeStyle = "#2a2e39";
-      ctx.beginPath(); ctx.moveTo(cW, 0); ctx.lineTo(cW, H); ctx.moveTo(0, cH); ctx.lineTo(W, cH); ctx.stroke();
-
-      // Candles
-      const bodyW = Math.max(2, stepX * 0.68);
-      candles.forEach((c, i) => {
-        const x = i * stepX + stepX / 2;
-        const up = c.close >= c.open;
-        const col = up ? "#089981" : "#f23645";
-        ctx.strokeStyle = col;
-        ctx.fillStyle = col;
-        ctx.beginPath(); ctx.moveTo(x, toY(c.high)); ctx.lineTo(x, toY(c.low)); ctx.stroke();
-        const y1 = toY(c.open), y2 = toY(c.close);
-        ctx.fillRect(x - bodyW / 2, Math.min(y1, y2), bodyW, Math.max(1.5, Math.abs(y2 - y1)));
-      });
-
-      // Scripts
-      let hudHtml = "";
-      scripts.filter(s => s.enabled).forEach(s => {
-        const out = runScript(s);
-        let latestVal = "";
-        if (Array.isArray(out)) {
-          plotLine(ctx, out, stepX, toY, s.color);
-          const lastV = out[out.length - 1];
-          if (typeof lastV === "number" && isFinite(lastV)) latestVal = lastV.toFixed(2);
-        } else if (out && Array.isArray(out.upper) && Array.isArray(out.lower)) {
-          plotLine(ctx, out.upper, stepX, toY, s.color);
-          plotLine(ctx, out.lower, stepX, toY, s.color);
-          const uLast = out.upper[out.upper.length - 1];
-          if (typeof uLast === "number") latestVal = uLast.toFixed(2);
-        }
-        hudHtml += `
-          <div class="hud-ind-row">
-            <span style="color:${s.color};font-weight:700;">${s.name}</span>
-            <span style="color:${s.color};">${latestVal}</span>
-            <button onclick="toggleScript(${s.id})" title="Hide">👁</button>
-          </div>`;
-      });
-      document.getElementById("hudIndList").innerHTML = hudHtml;
-
-      // Drawings
-      [...drawings, ...(tempLine ? [tempLine] : [])].forEach(d => {
-        ctx.strokeStyle = "#2962ff";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        if (d.type === "HLINE") {
-          const y = toY(d.p1); ctx.moveTo(0, y); ctx.lineTo(cW, y);
-        } else if (d.type === "TREND") {
-          ctx.moveTo(d.x1, toY(d.p1)); ctx.lineTo(d.x2, toY(d.p2));
-        }
-        ctx.stroke();
-      });
-
-      // Live Price Line
-      const last = candles[candles.length - 1];
-      const yLtp = toY(last.close);
-      const ltpCol = last.close >= last.open ? "#089981" : "#f23645";
-      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = ltpCol;
-      ctx.beginPath(); ctx.moveTo(0, yLtp); ctx.lineTo(cW, yLtp); ctx.stroke(); ctx.restore();
-
-      ctx.fillStyle = ltpCol;
-      ctx.fillRect(cW + 1, yLtp - 9, axisW - 2, 18);
-      ctx.fillStyle = "#fff";
-      ctx.font = "bold 10px sans-serif";
-      ctx.fillText(last.close.toFixed(2), cW + 4, yLtp + 3);
-
-      // Crosshair
-      if (crosshair && crosshair.x < cW && crosshair.y < cH) {
-        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#787b86";
-        ctx.beginPath(); ctx.moveTo(crosshair.x, 0); ctx.lineTo(crosshair.x, cH);
-        ctx.moveTo(0, crosshair.y); ctx.lineTo(cW, crosshair.y); ctx.stroke(); ctx.restore();
-        const cp = toP(crosshair.y);
-        ctx.fillStyle = "#363a45";
-        ctx.fillRect(cW + 1, crosshair.y - 9, axisW - 2, 18);
-        ctx.fillStyle = "#fff";
-        ctx.fillText(cp.toFixed(2), cW + 4, crosshair.y + 3);
-      }
-      canvas._toP = toP;
-    }
-
-    function plotLine(ctx, arr, stepX, toY, color) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      let started = false;
-      arr.forEach((v, i) => {
-        if (typeof v !== "number" || !isFinite(v)) return;
-        const x = i * stepX + stepX / 2;
-        const y = toY(v);
-        if (!started) { ctx.moveTo(x, y); started = true; }
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-    }
-
-    // --- DRAWING TOOLS ---
-    const canvasEl = document.getElementById("chartCanvas");
-    canvasEl.addEventListener("pointerdown", e => {
-      const rect = canvasEl.getBoundingClientRect();
-      const x = e.clientX - rect.left, y = e.clientY - rect.top;
-      if (!canvasEl._toP) return;
-      const p = canvasEl._toP(y);
-      if (activeTool === "HLINE") { drawings.push({ type: "HLINE", p1: p }); renderChart(); }
-      else if (activeTool === "TREND") { tempLine = { type: "TREND", x1: x, p1: p, x2: x, p2: p }; }
-      else { crosshair = { x, y }; renderChart(); }
-    });
-    canvasEl.addEventListener("pointermove", e => {
-      const rect = canvasEl.getBoundingClientRect();
-      const x = e.clientX - rect.left, y = e.clientY - rect.top;
-      if (!canvasEl._toP) return;
-      if (tempLine) { tempLine.x2 = x; tempLine.p2 = canvasEl._toP(y); }
-      else { crosshair = { x, y }; }
-      renderChart();
-    });
-    canvasEl.addEventListener("pointerup", () => { if (tempLine) { drawings.push(tempLine); tempLine = null; renderChart(); } });
-
-    function setTool(t) {
-      activeTool = t;
-      document.querySelectorAll(".tool-btn").forEach(b => b.classList.remove("active"));
-      if (t === "CROSS") document.getElementById("toolCross").classList.add("active");
-      if (t === "TREND") document.getElementById("toolTrend").classList.add("active");
-      if (t === "HLINE") document.getElementById("toolHline").classList.add("active");
-    }
-    function clearDrawings() { drawings = []; renderChart(); }
-
-    // --- SCRIPTS ---
-    function loadPresetScript() {
-      const val = document.getElementById("presetSelect").value;
-      const nameEl = document.getElementById("scriptName"), codeEl = document.getElementById("scriptCode"), colEl = document.getElementById("scriptColor");
-      if (val === "EMA9") { nameEl.value = "EMA 9"; colEl.value = "#00e5ff"; codeEl.value = "const k=2/10; let e=candles[0].close; return candles.map(c=>(e=c.close*k+e*(1-k)));"; }
-      else if (val === "EMA21") { nameEl.value = "EMA 21"; colEl.value = "#f5b700"; codeEl.value = "const k=2/22; let e=candles[0].close; return candles.map(c=>(e=c.close*k+e*(1-k)));"; }
-      else if (val === "EMA30") { nameEl.value = "EMA 30"; colEl.value = "#ff6d00"; codeEl.value = "const k=2/31; let e=candles[0].close; return candles.map(c=>(e=c.close*k+e*(1-k)));"; }
-      else if (val === "VWAP") { nameEl.value = "VWAP"; colEl.value = "#e040fb"; codeEl.value = "let pv=0,v=0; return candles.map(c=>{const tp=(c.high+c.low+c.close)/3; pv+=tp*c.vol; v+=c.vol; return pv/v;});"; }
-      else if (val === "BB") {
-        nameEl.value = "Bollinger Bands (20,2)"; colEl.value = "#2962ff";
-        codeEl.value = `const p=20, upper=[], lower=[];\nfor(let i=0;i<candles.length;i++){\n  if(i<p-1){upper.push(null);lower.push(null);continue;}\n  let s=0; for(let j=0;j<p;j++) s+=candles[i-j].close;\n  const m=s/p; let sq=0; for(let j=0;j<p;j++) sq+=Math.pow(candles[i-j].close-m,2);\n  const sd=Math.sqrt(sq/p); upper.push(m+2*sd); lower.push(m-2*sd);\n}\nreturn { upper, lower };`;
-      } else if (val === "SUPERTREND") {
-        nameEl.value = "Supertrend (10,3)"; colEl.value = "#00e676";
-        codeEl.value = `const mult=3; return candles.map(c=>{const hl2=(c.high+c.low)/2; const atr=(c.high-c.low)*mult; return c.close>=hl2 ? hl2-atr*0.4 : hl2+atr*0.4;});`;
-      }
-    }
-
-    function saveAndPlotScript() {
-      const name = document.getElementById("scriptName").value.trim() || "Custom Script";
-      const color = document.getElementById("scriptColor").value;
-      const code = document.getElementById("scriptCode").value.trim();
-      scripts.push({ id: Date.now(), name, color, code, enabled: true });
-      localStorage.setItem("asm_scripts", JSON.stringify(scripts));
-      renderSavedScripts();
-      closeAllDrawers();
-      renderChart();
-    }
-
-    function toggleScript(id) {
-      const s = scripts.find(x => x.id === id);
-      if (s) s.enabled = !s.enabled;
-      localStorage.setItem("asm_scripts", JSON.stringify(scripts));
-      renderSavedScripts();
-      renderChart();
-    }
-
-    function removeScript(id) {
-      scripts = scripts.filter(x => x.id !== id);
-      localStorage.setItem("asm_scripts", JSON.stringify(scripts));
-      renderSavedScripts();
-      renderChart();
-    }
-
-    function renderSavedScripts() {
-      document.getElementById("savedScriptsList").innerHTML = scripts.map(s => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
-          <span style="font-size:12px;font-weight:700;color:${s.color};">● ${s.name}</span>
-          <div style="display:flex;gap:6px;">
-            <button onclick="toggleScript(${s.id})" style="background:#2a2e39;color:#fff;border:none;padding:4px 8px;border-radius:4px;font-size:11px;">${s.enabled ? "Hide" : "Show"}</button>
-            <button onclick="removeScript(${s.id})" style="background:var(--red);color:#fff;border:none;padding:4px 8px;border-radius:4px;font-size:11px;">Delete</button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    // --- HUD, ORDERS & NAVIGATION ---
-    function updateHud() {
-      if (candles.length === 0) return;
-      const last = candles[candles.length - 1];
-      const base = currentStock.base || candles[0].open;
-      const diff = last.close - base;
-      const pct = (diff / base) * 100;
-      document.getElementById("hudTitle").textContent = `${currentStock.sym} · ${currentTf.toUpperCase()} · ${currentStock.isOption ? "NFO OPT" : "NSE"}`;
-      const pEl = document.getElementById("hudPrice");
-      pEl.textContent = `${last.close.toLocaleString("en-IN", { minimumFractionDigits: 2 })} ${diff >= 0 ? "+" : ""}${diff.toFixed(2)} (${pct.toFixed(2)}%)`;
-      pEl.className = "hud-price " + (diff >= 0 ? "up" : "down");
-
-      let openPnl = 0;
-      positions.forEach(p => {
-        const cur = p.symbol === currentStock.sym ? last.close : p.entry;
-        openPnl += p.side === "BUY" ? (cur - p.entry) * p.qty : (p.entry - cur) * p.qty;
-      });
-      const pnlEl = document.getElementById("scalpPnl");
-      if (positions.length > 0) {
-        pnlEl.textContent = `P&L:${openPnl >= 0 ? "+" : ""}₹${openPnl.toFixed(0)}`;
-        pnlEl.className = "pnl-box " + (openPnl >= 0 ? "up" : "down");
-      } else {
-        pnlEl.textContent = `Bal:₹${(balance / 1000).toFixed(0)}K`;
-        pnlEl.className = "pnl-box";
-      }
-    }
-
-    function onTimeframeChange(tf) {
-      currentTf = tf;
-      document.getElementById("tfSelect").value = tf;
-      document.querySelectorAll(".tf-chip").forEach(c => c.classList.toggle("active", c.textContent.toLowerCase() === tf.toLowerCase()));
-      fetchMarketData();
-    }
-
-    function setMode(m) {
-      mode = m;
-      const p = document.getElementById("mPaper"), l = document.getElementById("mLive");
-      p.style.background = m === "PAPER" ? "var(--green)" : "transparent";
-      p.style.color = m === "PAPER" ? "#fff" : "var(--muted)";
-      l.style.background = m === "LIVE" ? "var(--blue)" : "transparent";
-      l.style.color = m === "LIVE" ? "#fff" : "var(--muted)";
-    }
-
-    async function executeOrder(side) {
-      const qty = parseInt(document.getElementById("scalpQty").value) || 1;
-      const ltp = candles[candles.length - 1].close;
-      if (mode === "PAPER") {
-        positions.push({ id: Date.now(), symbol: currentStock.sym, side, qty, entry: ltp });
-        localStorage.setItem("asm_pos", JSON.stringify(positions));
-        updateHud();
-        renderPositions();
-        alert(`PAPER ${side}: ${qty} ${currentStock.sym} @ ₹${ltp}`);
-      } else {
-        executeDirectBrokerOrder(currentStock.sym, side, qty);
-      }
-    }
-
-    async function executeDirectBrokerOrder(symbol, side, qty) {
-      const bridge = document.getElementById("cfgBridge").value.trim();
-      const cid = document.getElementById("cfgClientId").value.trim();
-      const tok = document.getElementById("cfgToken").value.trim();
-      if (!bridge || !cid || !tok) {
-        alert("Enter Dhan Client ID, Access Token, and Static IP Bridge URL in API settings first.");
-        return;
-      }
-      try {
-        const r = await fetch(bridge, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ dhanClientId: cid, accessToken: tok, symbol, transactionType: side, quantity: qty })
-        });
-        alert("Dhan Response: " + JSON.stringify(await r.json()));
-      } catch (err) {
-        alert("Bridge Error: " + err.message);
-      }
-    }
-
-    function renderPositions() {
-      const tbody = document.getElementById("posBody");
-      if (positions.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);text-align:center;">No active equity or F&O trades</td></tr>`;
-        return;
-      }
-      const ltp = candles[candles.length - 1].close;
-      tbody.innerHTML = positions.map(p => {
-        const cur = p.symbol === currentStock.sym ? ltp : p.entry;
-        const pnl = p.side === "BUY" ? (cur - p.entry) * p.qty : (p.entry - cur) * p.qty;
-        return `<tr>
-          <td><strong>${p.symbol}</strong></td>
-          <td class="${p.side === "BUY" ? "up" : "down"}">${p.side}</td>
-          <td>${p.qty}</td>
-          <td>${p.entry.toFixed(1)}</td>
-          <td class="${pnl >= 0 ? "up" : "down"}">${pnl >= 0 ? "+" : ""}₹${pnl.toFixed(1)}</td>
-          <td><button onclick="exitPos(${p.id},${pnl})" style="background:var(--red);color:#fff;border:none;padding:3px 7px;border-radius:3px;font-size:10px;">Exit</button></td>
-        </tr>`;
-      }).join("");
-    }
-
-    function exitPos(id, pnl) {
-      balance += pnl;
-      localStorage.setItem("asm_bal", balance);
-      positions = positions.filter(p => p.id !== id);
-      localStorage.setItem("asm_pos", JSON.stringify(positions));
-      updateHud();
-      renderPositions();
-    }
-
-    function resetPaper() {
-      balance = 100000;
-      positions = [];
-      localStorage.setItem("asm_bal", balance);
-      localStorage.setItem("asm_pos", JSON.stringify(positions));
-      updateHud();
-      renderPositions();
-    }
-
-    function openDrawer(id, btn) {
-      document.querySelectorAll(".drawer").forEach(d => d.classList.remove("open"));
-      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-      document.getElementById(id).classList.add("open");
-      if (btn) btn.classList.add("active");
-      if (id === "drawerOptions") renderOptionChain();
-      if (id === "drawerIndicators") renderSavedScripts();
-      if (id === "drawerWatchlist") filterStockList();
-      if (id === "drawerPortfolio") renderPositions();
-    }
-
-    function closeAllDrawers(btn) {
-      document.querySelectorAll(".drawer").forEach(d => d.classList.remove("open"));
-      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-      (btn || document.getElementById("navChart")).classList.add("active");
-      setTimeout(renderChart, 40);
-    }
-
-    function saveBrokerCfg() {
-      localStorage.setItem("asm_cid", document.getElementById("cfgClientId").value);
-      localStorage.setItem("asm_br", document.getElementById("cfgBridge").value);
-      alert("Saved DhanHQ API Settings!");
-    }
-
-    setInterval(() => {
-      if (candles.length === 0) return;
-      const last = candles[candles.length - 1];
-      const step = Math.max(0.05, (currentStock.base || 150) * (currentStock.isOption ? 0.005 : 0.0003));
-      last.close = Math.max(0.5, +(last.close + (Math.random() - 0.49) * step).toFixed(2));
-      if (last.close > last.high) last.high = last.close;
-      if (last.close < last.low) last.low = last.close;
-      updateHud();
-      renderChart();
-    }, 2000);
-
-    window.addEventListener("resize", renderChart);
-    window.addEventListener("load", () => {
-      document.getElementById("cfgClientId").value = localStorage.getItem("asm_cid") || "";
-      document.getElementById("cfgBridge").value = localStorage.getItem("asm_br") || "";
-      initExpiries();
-      loadFullNseDirectory();
-      fetchMarketData();
-    });
-  </script>
-</body>
-</html>
+    // --- EMBEDDED 250+ NSE INDICES, NIFTY 100, MIDCAP & F&O STOCKS ---
+    const RAW_NSE_STOCKS = [
+      ["NIFTY 50","%5ENSEI","NSE Nifty 50 Index","INDEX",25921.80],
+      ["BANK NIFTY","%5ENSEBANK","NSE Nifty Bank Index","INDEX",53410.00],
+      ["FINNIFTY","NIFTY_FIN_SERVICE.NS","Nifty Financial Services","INDEX",24120.00],
+      ["MIDCPNIFTY","NIFTY_MID_SELECT.NS","Nifty Midcap Select","INDEX",12850.00],
+      ["SENSEX","%5EBSESN","BSE Sensex Index","INDEX",85120.00],
+      ["INDIA VIX","%5EINDIAVIX","India Volatility Index","INDEX",13.80],
+      ["RELIANCE","RELIANCE.NS","Reliance Industries Ltd.","FO",1295.40],
+      ["TCS","TCS.NS","Tata Consultancy Services Ltd.","FO",4120.00],
+      ["HDFCBANK","HDFCBANK.NS","HDFC Bank Ltd.","FO",1745.00],
+      ["ICICIBANK","ICICIBANK.NS","ICICI Bank Ltd.","FO",1288.00],
+      ["BHARTIARTL","BHARTIARTL.NS","Bharti Airtel Ltd.","FO",1640.00],
+      ["SBIN","SBIN.NS","State Bank of India","FO",842.00],
+      ["INFY","INFY.NS","Infosys Ltd.","FO",1890.00],
+      ["LICI","LICI.NS","Life Insurance Corp of India","FO",945.00],
+      ["ITC","ITC.NS","ITC Ltd.","FO",482.00],
+      ["HINDUNILVR","HINDUNILVR.NS","Hindustan Unilever Ltd.","FO",2490.00],
+      ["LT","LT.NS","Larsen & Toubro Ltd.","FO",3680.00],
+      ["BAJFINANCE","BAJFINANCE.NS","Bajaj Finance Ltd.","FO",7120.00],
+      ["HCLTECH","HCLTECH.NS","HCL Technologies Ltd.","FO",1865.00],
+      ["MARUTI","MARUTI.NS","Maruti Suzuki India Ltd.","FO",11450.00],
+      ["SUNPHARMA","SUNPHARMA.NS","Sun Pharmaceutical Industries","FO",1810.00],
+      ["ADANIENT","ADANIENT.NS","Adani Enterprises Ltd.","FO",2540.00],
+      ["KOTAKBANK","KOTAKBANK.NS","Kotak Mahindra Bank Ltd.","FO",1790.00],
+      ["TITAN","TITAN.NS","Titan Company Ltd.","FO",3420.00],
+      ["ONGC","ONGC.NS","Oil & Natural Gas Corp","FO",268.00],
+      ["TATAMOTORS","TATAMOTORS.NS","Tata Motors Ltd.","FO",795.00],
+      ["NTPC","NTPC.NS","NTPC Ltd.","FO",375.00],
+      ["AXISBANK","AXISBANK.NS","Axis Bank Ltd.","FO",1165.00],
+      ["ADANIPORTS","ADANIPORTS.NS","Adani Ports & SEZ Ltd.","FO",1280.00],
+      ["ULTRACEMCO","ULTRACEMCO.NS","UltraTech Cement Ltd.","FO",11320.00],
+      ["WIPRO","WIPRO.NS","Wipro Ltd.","FO",575.00],
+      ["BAJAJFINSV","BAJAJFINSV.NS","Bajaj Finserv Ltd.","FO",1695.00],
+      ["M&M","M%26M.NS","Mahindra & Mahindra Ltd.","FO",2980.00],
+      ["POWERGRID","POWERGRID.NS","Power Grid Corp of India","FO",328.00],
+      ["COALINDIA","COALINDIA.NS","Coal India Ltd.","FO",425.00],
+      ["ASIANPAINT","ASIANPAINT.NS","Asian Paints Ltd.","FO",2510.00],
+      ["BAJAJ-AUTO","BAJAJ-AUTO.NS","Bajaj Auto Ltd.","FO",9240.00],
+      ["HAL","HAL.NS","Hindustan Aeronautics Ltd.","FO",4480.00],
+      ["BEL","BEL.NS","Bharat Electronics Ltd.","FO",305.00],
+      ["TRENT","TRENT
