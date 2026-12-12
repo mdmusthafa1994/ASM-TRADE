@@ -382,4 +382,378 @@ return "WAIT";</textarea>
       ["DRREDDY","NSE:DRREDDY","Dr. Reddy's Labs","FO",1245.00,625],
       ["APOLLOHOSP","NSE:APOLLOHOSP","Apollo Hospitals","FO",7150.00,125],
       ["DLF","NSE:DLF","DLF Ltd.","FO",845.00,825],
-      ["INDIGO","NSE:INDIG
+      ["INDIGO","NSE:INDIGO","InterGlobe Aviation","FO",4320.00,150],
+      ["IRCTC","NSE:IRCTC","IRCTC Ltd.","FO",815.00,875],
+      ["PAYTM","NSE:PAYTM","One 97 Paytm","FO",965.00,725],
+      ["KPITTECH","NSE:KPITTECH","KPIT Technologies","FO",1465.00,400],
+      ["PERSISTENT","NSE:PERSISTENT","Persistent Systems","FO",6140.00,100],
+      ["COFORGE","NSE:COFORGE","Coforge Ltd.","FO",8650.00,75],
+      ["YESBANK","NSE:YESBANK","Yes Bank Ltd.","FO",20.40,26000],
+      ["IDEA","NSE:IDEA","Vodafone Idea Ltd.","FO",8.15,40000],
+      ["IDFCFIRSTB","NSE:IDFCFIRSTB","IDFC First Bank","FO",64.80,7500]
+    ];
+
+    let STOCKS = NSE_MASTER.map(([sym, tvSym, name, cat, base, lot]) => ({ sym, tvSym, name, cat, base, lot }));
+    const seen = new Set(STOCKS.map(s => s.sym));
+
+    async function loadAllNseStocks() {
+      try {
+        const r = await fetch("https://raw.githubusercontent.com/akashgiri/stocks-list/master/nse-listed-stocks.json");
+        if (!r.ok) return;
+        const j = await r.json();
+        Object.entries(j).forEach(([company, ticker]) => {
+          const sym = String(ticker).trim().toUpperCase();
+          if (sym && !seen.has(sym)) {
+            seen.add(sym);
+            STOCKS.push({ sym, tvSym: `NSE:${sym.replace(/[^A-Z0-9]/g, "_")}`, name: company, cat: "STOCK", base: 500, lot: 500 });
+          }
+        });
+        document.getElementById("stockCountLbl").textContent = STOCKS.length.toLocaleString() + "+";
+        populateOcSelect();
+      } catch (e) {}
+    }
+
+    let currentStock = STOCKS[0];
+    let filterCat = "ALL";
+    let tradeMode = "PAPER";
+    let balance = parseFloat(localStorage.getItem("asm_hyb_bal")) || 100000;
+    let positions = JSON.parse(localStorage.getItem("asm_hyb_pos")) || [];
+    let scriptName = localStorage.getItem("asm_hyb_sc_name") || "9/21 EMA + VWAP Pullback";
+    let scriptCode = localStorage.getItem("asm_hyb_sc_code") || document.getElementById("myScriptCode").value;
+
+    // --- LOAD OFFICIAL TRADINGVIEW INTERACTIVE WIDGET ---
+    function loadTradingViewWidget(tvSymbol) {
+      document.getElementById("headerSymText").textContent = `${currentStock.sym} · NSE`;
+      const container = document.getElementById("tv_chart_container");
+      container.innerHTML = "";
+      if (typeof TradingView === "undefined") {
+        container.innerHTML = `<div style="padding:20px;color:#888;text-align:center;">Loading TradingView Chart Engine...</div>`;
+        return;
+      }
+      new TradingView.widget({
+        autosize: true,
+        symbol: tvSymbol,
+        interval: "5",
+        timezone: "Asia/Kolkata",
+        theme: "dark",
+        style: "1",
+        locale: "en",
+        toolbar_bg: "#131722",
+        enable_publishing: false,
+        hide_top_toolbar: false,
+        hide_side_toolbar: false,
+        allow_symbol_change: true,
+        save_image: false,
+        studies: [
+          "MAExp@tv-basicstudies",
+          "VWAP@tv-basicstudies"
+        ],
+        container_id: "tv_chart_container"
+      });
+    }
+
+    // --- ALL NSE STOCKS SEARCH ---
+    function setFilterCat(cat, btn) {
+      filterCat = cat;
+      document.querySelectorAll(".g-chip").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderStocksList();
+    }
+
+    let searchTimer = null;
+    function handleStockSearch() {
+      renderStocksList();
+      clearTimeout(searchTimer);
+      const q = document.getElementById("stockSearchInput").value.trim();
+      if (q.length >= 2) searchTimer = setTimeout(() => fetchYahooNseSearch(q), 400);
+    }
+
+    async function fetchYahooNseSearch(q) {
+      try {
+        const api = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=15&newsCount=0`;
+        const proxy = `https://api.allorigins.win/raw?url=${encodeURIComponent(api)}`;
+        const r = await fetch(proxy);
+        if (!r.ok) return;
+        const data = await r.json();
+        (data.quotes || []).forEach(item => {
+          if (item.symbol && (item.symbol.endsWith(".NS") || item.symbol.endsWith(".BO"))) {
+            const sym = item.symbol.replace(".NS", "").replace(".BO", "").toUpperCase();
+            if (!seen.has(sym)) {
+              seen.add(sym);
+              STOCKS.unshift({ sym, tvSym: `NSE:${sym.replace(/[^A-Z0-9]/g, "_")}`, name: item.shortname || sym, cat: "STOCK", base: 500, lot: 500 });
+            }
+          }
+        });
+        document.getElementById("stockCountLbl").textContent = STOCKS.length.toLocaleString() + "+";
+        renderStocksList();
+      } catch (e) {}
+    }
+
+    function renderStocksList() {
+      const q = document.getElementById("stockSearchInput").value.trim().toUpperCase();
+      const filtered = STOCKS.filter(s => {
+        if (filterCat === "INDEX" && s.cat !== "INDEX") return false;
+        if (filterCat === "FO" && s.cat !== "FO" && s.cat !== "INDEX") return false;
+        if (!q) return true;
+        return s.sym.includes(q) || s.name.toUpperCase().includes(q);
+      });
+      document.getElementById("stocksListEl").innerHTML = filtered.slice(0, 150).map(s => `
+        <div class="stock-item">
+          <div style="flex:1;cursor:pointer;" onclick="selectStock('${s.sym.replace(/'/g, "\\'")}')">
+            <div style="font-weight:700;font-size:13px;color:#fff;">${s.sym} <span style="font-size:10px;color:var(--muted);">NSE</span></div>
+            <div style="font-size:11px;color:var(--muted);">${s.name}</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="act-pill" onclick="selectStock('${s.sym.replace(/'/g, "\\'")}')">Chart</button>
+            <button class="act-pill opt" onclick="openOptionChainFor('${s.sym.replace(/'/g, "\\'")}')">Options</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function selectStock(sym) {
+      const found = STOCKS.find(s => s.sym === sym);
+      if (!found) return;
+      currentStock = found;
+      if (found.lot) document.getElementById("orderQtyInput").value = found.lot;
+      switchPane("paneChart", document.getElementById("navChart"));
+      loadTradingViewWidget(found.tvSym);
+    }
+
+    function openCustomTicker() {
+      const raw = document.getElementById("customTickerInput").value.trim().toUpperCase();
+      if (!raw) return;
+      if (!seen.has(raw)) {
+        seen.add(raw);
+        STOCKS.unshift({ sym: raw, tvSym: `NSE:${raw.replace(/[^A-Z0-9]/g, "_")}`, name: `${raw} (NSE)`, cat: "FO", base: 500, lot: 500 });
+        populateOcSelect();
+      }
+      document.getElementById("customTickerInput").value = "";
+      selectStock(raw);
+    }
+
+    // --- GROWW F&O OPTION CHAIN ---
+    function getStrikeStep(sym, spot) {
+      if (sym === "NIFTY 50" || sym === "FINNIFTY") return 50;
+      if (sym === "BANK NIFTY" || sym === "SENSEX") return 100;
+      if (sym === "MIDCPNIFTY") return 25;
+      if (spot < 250) return 2.5;
+      if (spot < 500) return 5;
+      if (spot < 1500) return 10;
+      if (spot < 3500) return 20;
+      return 50;
+    }
+
+    function populateOcSelect() {
+      const sel = document.getElementById("ocSymSelect");
+      const cur = sel.value || "NIFTY 50";
+      const list = STOCKS.filter(s => s.cat === "INDEX" || s.cat === "FO");
+      sel.innerHTML = list.map(s => `<option value="${s.sym}">${s.sym} (Lot ${s.lot || 500})</option>`).join("");
+      sel.value = cur;
+    }
+
+    function initExpiries() {
+      const sel = document.getElementById("ocExpSelect");
+      const d = new Date();
+      let html = "";
+      for (let i = 0; i < 4; i++) {
+        const diff = (4 - d.getDay() + 7) % 7 + i * 7;
+        const exp = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
+        const lbl = exp.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+        html += `<option value="${lbl}">${lbl}</option>`;
+      }
+      sel.innerHTML = html;
+    }
+
+    function openOptionChainFor(sym) {
+      const sel = document.getElementById("ocSymSelect");
+      if (![...sel.options].some(o => o.value === sym)) {
+        const st = STOCKS.find(s => s.sym === sym) || STOCKS[0];
+        const opt = document.createElement("option");
+        opt.value = st.sym;
+        opt.textContent = `${st.sym} (Lot ${st.lot || 500})`;
+        sel.prepend(opt);
+      }
+      sel.value = sym;
+      switchPane("paneOptions", document.getElementById("navOptions"));
+    }
+
+    function renderOptionChain() {
+      const und = document.getElementById("ocSymSelect").value || "NIFTY 50";
+      const obj = STOCKS.find(s => s.sym === und) || STOCKS[0];
+      const lot = obj.lot || 500;
+      const spot = obj.base;
+      const step = getStrikeStep(und, spot);
+      document.getElementById("ocSpotLbl").textContent = `Spot: ₹${spot.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+      const atm = Math.round(spot / step) * step;
+
+      let rows = "";
+      for (let off = -6; off <= 6; off++) {
+        const strike = +(atm + off * step).toFixed(2);
+        const ceLtp = +(Math.max(0, spot - strike) + Math.max(2, (step * 1.35) * Math.exp(-Math.abs(off) * 0.28))).toFixed(2);
+        const peLtp = +(Math.max(0, strike - spot) + Math.max(2, (step * 1.35) * Math.exp(-Math.abs(off) * 0.28))).toFixed(2);
+        const ceName = `${und.replace(/\s+/g, "")} ${strike} CE`;
+        const peName = `${und.replace(/\s+/g, "")} ${strike} PE`;
+
+        rows += `
+          <tr style="${strike === atm ? "background:rgba(0,208,156,0.12);" : ""}">
+            <td>
+              <button class="oc-btn" style="background:var(--mint);color:#131722;" onclick="tradeOption('${ceName}','BUY',${ceLtp},${lot})">Buy</button>
+              <button class="oc-btn" style="background:var(--red);color:#fff;" onclick="tradeOption('${ceName}','SELL',${ceLtp},${lot})">Sell</button>
+            </td>
+            <td class="up"><strong>₹${ceLtp}</strong></td>
+            <td class="oc-strike">${strike}</td>
+            <td class="down"><strong>₹${peLtp}</strong></td>
+            <td>
+              <button class="oc-btn" style="background:var(--mint);color:#131722;" onclick="tradeOption('${peName}','BUY',${peLtp},${lot})">Buy</button>
+              <button class="oc-btn" style="background:var(--red);color:#fff;" onclick="tradeOption('${peName}','SELL',${peLtp},${lot})">Sell</button>
+            </td>
+          </tr>
+        `;
+      }
+      document.getElementById("ocBodyEl").innerHTML = rows;
+    }
+
+    function tradeOption(contract, side, ltp, lot) {
+      if (mode === "PAPER") {
+        positions.push({ id: Date.now(), symbol: contract, side, qty: lot, entry: ltp });
+        localStorage.setItem("asm_hyb_pos", JSON.stringify(positions));
+        renderHoldings();
+        alert(`PAPER OPTION ${side}: ${lot} Qty ${contract} @ ₹${ltp}`);
+      } else {
+        sendLiveOrder(contract, side, lot);
+      }
+    }
+
+    // --- CUSTOM SCRIPT SIGNAL EVALUATOR ---
+    function saveCustomScript() {
+      scriptName = document.getElementById("myScriptName").value.trim() || "Custom Script";
+      scriptCode = document.getElementById("myScriptCode").value;
+      localStorage.setItem("asm_hyb_sc_name", scriptName);
+      localStorage.setItem("asm_hyb_sc_code", scriptCode);
+      document.getElementById("activeScriptTitle").textContent = scriptName;
+      evaluateLiveScriptSignal();
+      switchPane("paneChart", document.getElementById("navChart"));
+    }
+
+    function evaluateLiveScriptSignal() {
+      const price = currentStock.base * (1 + (Math.random() - 0.49) * 0.002);
+      const ema9 = price * 0.9992;
+      const ema21 = price * 0.9985;
+      const vwap = price * 0.9988;
+      const rsi = 54;
+      try {
+        const fn = new Function("price", "ema9", "ema21", "vwap", "rsi", scriptCode);
+        const sig = String(fn(price, ema9, ema21, vwap, rsi) || "WAIT").toUpperCase();
+        const badge = document.getElementById("scriptSignalBadge");
+        badge.textContent = sig;
+        badge.className = "sig-badge " + (sig.includes("SELL") ? "sell" : sig.includes("BUY") ? "" : "wait");
+      } catch (e) {}
+    }
+
+    // --- ORDERS & DHANHQ API ---
+    function executeTrade(side) {
+      const qty = parseInt(document.getElementById("orderQtyInput").value) || 1;
+      const ltp = currentStock.base;
+      if (mode === "PAPER") {
+        positions.push({ id: Date.now(), symbol: currentStock.sym, side, qty, entry: ltp });
+        localStorage.setItem("asm_hyb_pos", JSON.stringify(positions));
+        renderHoldings();
+        alert(`PAPER ${side}: ${qty} ${currentStock.sym} @ ₹${ltp}`);
+      } else {
+        sendLiveOrder(currentStock.sym, side, qty);
+      }
+    }
+
+    async function sendLiveOrder(symbol, side, qty) {
+      const url = document.getElementById("cfgUrl").value.trim();
+      const cid = document.getElementById("cfgCid").value.trim();
+      const tok = document.getElementById("cfgTok").value.trim();
+      if (!url || !cid || !tok) {
+        alert("Enter Dhan Client ID, Access Token, and Static IP Bridge URL in Orders tab first.");
+        return;
+      }
+      try {
+        const r = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dhanClientId: cid, accessToken: tok, symbol, transactionType: side, quantity: qty })
+        });
+        alert("Dhan Response: " + JSON.stringify(await r.json()));
+      } catch (e) {
+        alert("Bridge Error: " + e.message);
+      }
+    }
+
+    function renderHoldings() {
+      document.getElementById("walletDisplay").innerHTML = `<span>Margin</span>₹${(balance / 1000).toFixed(0)}K`;
+      document.getElementById("holdingsBal").textContent = `₹${balance.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+      const el = document.getElementById("openPositionsEl");
+      if (positions.length === 0) {
+        el.innerHTML = `<div style="background:var(--surface);padding:14px;border-radius:8px;color:var(--muted);font-size:12px;text-align:center;">No open positions yet.</div>`;
+        return;
+      }
+      el.innerHTML = positions.map(p => `
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <strong style="font-size:13px;">${p.symbol}</strong> <span class="${p.side === "BUY" ? "up" : "down"}" style="font-size:11px;font-weight:700;">${p.side}</span>
+            <div style="font-size:11px;color:var(--muted);">Qty: ${p.qty} · Entry: ₹${p.entry.toFixed(2)}</div>
+          </div>
+          <button onclick="exitTrade(${p.id})" style="background:var(--red);color:#fff;border:none;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700;">Exit</button>
+        </div>
+      `).join("");
+    }
+
+    function exitTrade(id) {
+      positions = positions.filter(p => p.id !== id);
+      localStorage.setItem("asm_hyb_pos", JSON.stringify(positions));
+      renderHoldings();
+    }
+
+    function resetPaper() {
+      balance = 100000;
+      positions = [];
+      localStorage.setItem("asm_hyb_bal", balance);
+      localStorage.setItem("asm_hyb_pos", JSON.stringify(positions));
+      renderHoldings();
+    }
+
+    function switchPane(paneId, btn) {
+      document.querySelectorAll(".pane").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(paneId).classList.add("active");
+      if (btn) btn.classList.add("active");
+      if (paneId === "paneStocks") renderStocksList();
+      if (paneId === "paneOptions") renderOptionChain();
+      if (paneId === "paneHoldings") renderHoldings();
+    }
+
+    function setMode(m) {
+      tradeMode = m;
+      document.getElementById("btnPaper").className = m === "PAPER" ? "active paper" : "";
+      document.getElementById("btnLive").className = m === "LIVE" ? "active live" : "";
+    }
+
+    function saveBrokerApi() {
+      localStorage.setItem("asm_hyb_cid", document.getElementById("cfgCid").value);
+      localStorage.setItem("asm_hyb_url", document.getElementById("cfgUrl").value);
+      alert("Saved DhanHQ API Settings!");
+    }
+
+    setInterval(evaluateLiveScriptSignal, 3000);
+
+    window.addEventListener("load", () => {
+      document.getElementById("cfgCid").value = localStorage.getItem("asm_hyb_cid") || "";
+      document.getElementById("cfgUrl").value = localStorage.getItem("asm_hyb_url") || "";
+      document.getElementById("myScriptName").value = scriptName;
+      document.getElementById("myScriptCode").value = scriptCode;
+      document.getElementById("activeScriptTitle").textContent = scriptName;
+      populateOcSelect();
+      initExpiries();
+      loadAllNseStocks();
+      loadTradingViewWidget(currentStock.tvSym);
+      evaluateLiveScriptSignal();
+    });
+  </script>
+</body>
+</html>
