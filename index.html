@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ASM TRADE v12 - TradingView Terminal</title>
+  <title>ASM TRADE - Dhan Paper & Live Trading Software</title>
   <style>
     :root {
       --bg: #131722;
@@ -13,7 +13,9 @@
       --text: #d1d4dc;
       --muted: #787b86;
       --green: #089981;
+      --green-dim: rgba(8, 153, 129, 0.16);
       --red: #f23645;
+      --red-dim: rgba(242, 54, 69, 0.16);
       --blue: #2962ff;
       --gold: #f5b700;
     }
@@ -24,256 +26,232 @@
       overflow: hidden; display: flex; flex-direction: column;
     }
 
-    /* 1. EXACT TRADINGVIEW TOP TOOLBAR */
-    .tv-topbar {
-      height: 38px; background: var(--bg); border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; padding: 0 6px; gap: 4px; flex-shrink: 0;
+    /* TOP HEADER */
+    .topbar {
+      height: 42px; background: var(--bg); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 8px; gap: 6px; flex-shrink: 0;
     }
-    .top-scroll {
-      display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0;
+    .top-left { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+    .top-left::-webkit-scrollbar { display: none; }
+    .brand-badge {
+      background: linear-gradient(135deg, var(--green), var(--blue)); color: #fff;
+      font-weight: 900; font-size: 11px; padding: 3px 7px; border-radius: 4px; flex-shrink: 0;
     }
-    .top-scroll::-webkit-scrollbar { display: none; }
-    .tv-user {
-      width: 22px; height: 22px; border-radius: 50%; background: #e91e63; color: #fff;
-      font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-right: 2px;
+    .sym-btn {
+      background: var(--panel); border: 1px solid var(--border); color: #fff;
+      padding: 4px 9px; border-radius: 4px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
     }
-    .v-sep { width: 1px; height: 18px; background: var(--border); flex-shrink: 0; margin: 0 3px; }
+    .tf-sel {
+      background: var(--panel); border: 1px solid var(--border); color: #fff;
+      padding: 4px 6px; border-radius: 4px; font-size: 11px; font-weight: 700;
+    }
+    .fx-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--text);
+      padding: 4px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
 
-    .t-btn {
-      background: transparent; border: none; color: var(--text); font-size: 12px; font-weight: 700;
-      padding: 4px 6px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px; white-space: nowrap;
+    /* PAPER / DHAN LIVE SWITCH */
+    .mode-pill {
+      display: flex; background: var(--panel); border: 1px solid var(--border); border-radius: 5px; padding: 2px; flex-shrink: 0;
     }
-    .t-btn:hover { background: var(--panel); color: #fff; }
-    .t-btn.sym { color: #fff; font-size: 13px; }
-    .tf-pill {
-      background: transparent; border: none; color: var(--text); font-size: 11px; font-weight: 700;
-      padding: 4px 5px; border-radius: 4px; cursor: pointer;
+    .mode-pill button {
+      border: none; background: transparent; color: var(--muted); font-size: 10px; font-weight: 800;
+      padding: 4px 8px; border-radius: 3px; cursor: pointer;
     }
-    .tf-pill.active { color: var(--blue); background: rgba(41, 98, 255, 0.15); }
+    .mode-pill button.active.paper { background: var(--green); color: #fff; }
+    .mode-pill button.active.live { background: var(--red); color: #fff; }
 
-    .top-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-    .mode-tag {
-      background: var(--panel); border: 1px solid var(--border); color: var(--green);
-      font-size: 10px; font-weight: 800; padding: 4px 6px; border-radius: 4px; cursor: pointer;
-    }
-    .trade-btn {
-      background: var(--panel-2); color: #fff; border: 1px solid var(--border);
-      padding: 4px 9px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer;
-    }
-    .trade-btn:hover { border-color: var(--blue); }
-
-    /* 2. MAIN WORKSPACE */
-    .tv-workspace {
+    /* MAIN WORKSPACE */
+    .workspace {
       flex: 1; min-height: 0; width: 100%; display: flex; position: relative; overflow: hidden;
     }
 
-    /* Left Vertical Drawing Toolbar (Matches TradingView) */
-    .tv-left {
-      width: 36px; background: var(--bg); border-right: 1px solid var(--border);
+    /* LEFT DRAWING TOOLBAR */
+    .left-tools {
+      width: 34px; background: var(--bg); border-right: 1px solid var(--border);
       display: flex; flex-direction: column; align-items: center; padding: 6px 0; gap: 5px; flex-shrink: 0; z-index: 10;
     }
-    .tool-btn {
+    .t-btn {
       width: 26px; height: 26px; background: transparent; border: none; color: var(--muted);
       border-radius: 4px; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
-    .tool-btn:hover, .tool-btn.active { background: var(--panel); color: var(--blue); }
+    .t-btn.active, .t-btn:hover { background: var(--panel); color: var(--blue); }
 
-    /* Center Chart Area */
-    .tv-center {
+    /* CHART CANVAS */
+    .chart-wrap {
       flex: 1; min-width: 0; min-height: 0; position: relative;
       background: var(--bg); overflow: hidden; touch-action: none; user-select: none;
     }
     canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
-    /* Top-Left Floating Legend + SELL / BUY Order Boxes */
-    .tv-hud {
+    /* TOP-LEFT FLOATING HUD & SELL/BUY BOXES */
+    .hud {
       position: absolute; top: 6px; left: 8px; z-index: 8; pointer-events: none;
-      max-width: calc(100% - 66px);
+      max-width: calc(100% - 62px);
     }
-    .hud-row1 {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
-      font-size: 12px; font-weight: 700; color: #fff;
-    }
-    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; }
-    .ohlc-txt { font-size: 10px; color: var(--muted); font-weight: 600; }
+    .hud-title { font-size: 12px; font-weight: 700; color: #fff; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .hud-ohlc { font-size: 10px; color: var(--muted); }
     .up { color: var(--green); }
     .down { color: var(--red); }
 
-    /* Floating SELL | 0.00 | BUY Boxes */
-    .order-boxes {
+    .trade-boxes {
       display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; pointer-events: auto;
     }
-    .sell-box {
-      background: rgba(242, 54, 69, 0.14); border: 1px solid var(--red); color: var(--red);
-      padding: 2px 7px; border-radius: 4px; cursor: pointer; text-align: center; line-height: 1.15;
+    .box-sell {
+      background: rgba(242, 54, 69, 0.16); border: 1px solid var(--red); color: var(--red);
+      padding: 2px 8px; border-radius: 4px; cursor: pointer; text-align: center; line-height: 1.15;
     }
-    .buy-box {
-      background: rgba(41, 98, 255, 0.16); border: 1px solid var(--blue); color: #5b8def;
-      padding: 2px 7px; border-radius: 4px; cursor: pointer; text-align: center; line-height: 1.15;
+    .box-buy {
+      background: rgba(8, 153, 129, 0.16); border: 1px solid var(--green); color: var(--green);
+      padding: 2px 8px; border-radius: 4px; cursor: pointer; text-align: center; line-height: 1.15;
     }
-    .ob-val { font-size: 11px; font-weight: 800; display: block; }
-    .ob-lbl { font-size: 8px; font-weight: 800; letter-spacing: 0.4px; }
-    .spread-val { font-size: 9px; color: var(--muted); padding: 0 2px; }
+    .box-val { font-size: 11px; font-weight: 800; display: block; }
+    .box-lbl { font-size: 8px; font-weight: 800; }
 
     .ind-pills { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 3px; pointer-events: auto; }
-    .ind-chip {
-      display: inline-flex; align-items: center; gap: 4px; background: rgba(19, 23, 34, 0.85);
-      border: 1px solid rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 3px; font-size: 10px;
-    }
-    .ind-chip button { background: none; border: none; color: var(--muted); font-size: 10px; cursor: pointer; }
-
-    /* Right Vertical Sidebar (Watchlist / Screener / Option Chain / Alerts / Orders) */
-    .tv-right {
-      width: 34px; background: var(--bg); border-left: 1px solid var(--border);
-      display: flex; flex-direction: column; align-items: center; padding: 6px 0; gap: 8px; flex-shrink: 0; z-index: 10;
+    .ind-tag {
+      background: rgba(19, 23, 34, 0.85); border: 1px solid rgba(255,255,255,0.06);
+      padding: 1px 5px; border-radius: 3px; font-size: 10px;
     }
 
-    /* 3. BOTTOM RANGE BAR + IST CLOCK */
-    .tv-bottombar {
-      height: 28px; background: var(--bg); border-top: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; padding: 0 8px; flex-shrink: 0;
+    /* BOTTOM DHAN ORDER BAR */
+    .order-bar {
+      height: 44px; background: var(--panel); border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 8px; gap: 6px; flex-shrink: 0;
     }
-    .range-list { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-    .r-btn {
-      background: transparent; border: none; color: var(--text); font-size: 10px; font-weight: 700;
-      padding: 2px 5px; border-radius: 3px; cursor: pointer;
+    .margin-box { font-size: 10px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+    .margin-box span { display: block; color: var(--muted); font-size: 9px; font-weight: 600; }
+    .oc-chip {
+      background: var(--bg); color: var(--gold); border: 1px solid var(--border);
+      padding: 5px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
     }
-    .r-btn:hover, .r-btn.active { background: var(--panel); color: var(--blue); }
-    .clock-txt { font-size: 10px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .qty-inp {
+      width: 52px; background: var(--bg); border: 1px solid var(--border); color: #fff;
+      padding: 5px 4px; border-radius: 4px; font-size: 12px; font-weight: 700; text-align: center;
+    }
+    .btn-sell {
+      background: var(--red); color: #fff; border: none; padding: 7px 13px;
+      border-radius: 4px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .btn-buy {
+      background: var(--green); color: #fff; border: none; padding: 7px 13px;
+      border-radius: 4px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
 
-    /* 4. TRADINGVIEW RIGHT-SLIDE / FULL DRAWERS */
-    .tv-drawer {
-      display: none; position: fixed; top: 38px; right: 34px; bottom: 28px; width: min(380px, calc(100vw - 70px));
-      background: var(--panel); border-left: 1px solid var(--border); z-index: 30; overflow-y: auto; padding: 10px;
-      box-shadow: -6px 0 20px rgba(0,0,0,0.6);
+    /* BOTTOM NAVIGATION */
+    .bottom-nav {
+      height: 46px; background: var(--bg); border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; align-items: center; flex-shrink: 0;
     }
-    .tv-drawer.open { display: block; }
-    .d-hdr {
+    .nav-btn {
+      background: none; border: none; color: var(--muted); font-size: 10px; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--blue); }
+
+    /* DRAWERS */
+    .drawer {
+      display: none; position: fixed; inset: 42px 0 46px 0; background: var(--bg);
+      z-index: 30; overflow-y: auto; padding: 10px;
+    }
+    .drawer.open { display: block; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+      padding: 12px; margin-bottom: 10px;
+    }
+    .card-hdr {
       display: flex; justify-content: space-between; align-items: center;
-      font-size: 13px; font-weight: 700; color: #fff; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border);
+      font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 8px;
     }
     label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     input, select, textarea {
       width: 100%; background: var(--bg); border: 1px solid var(--border); color: #fff;
-      padding: 7px 9px; border-radius: 4px; font-size: 12px; margin-bottom: 8px;
+      padding: 8px 10px; border-radius: 4px; font-size: 12px; margin-bottom: 8px;
     }
-    textarea.code-box { font-family: "Courier New", monospace; font-size: 11px; color: #4dd0e1; line-height: 1.4; }
     .primary-btn {
-      width: 100%; background: var(--blue); color: #fff; border: none; padding: 9px;
+      width: 100%; background: var(--blue); color: #fff; border: none; padding: 10px;
       border-radius: 4px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
 
-    /* Benchmarks & Screener */
-    .bench-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-    .bench-box { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 7px; cursor: pointer; }
-    .bench-box:hover { border-color: var(--blue); }
-    .b-top { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: #fff; }
-    .b-val { font-size: 12px; font-weight: 800; margin-top: 2px; }
-
-    .chip-strip { display: flex; gap: 4px; overflow-x: auto; margin-bottom: 8px; scrollbar-width: none; }
-    .c-tab {
-      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
-      padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    .stock-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 4px; border-bottom: 1px solid var(--border);
     }
-    .c-tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
-    .s-tab {
-      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
-      padding: 3px 7px; border-radius: 12px; font-size: 10px; font-weight: 700; white-space: nowrap; cursor: pointer;
-    }
-    .s-tab.active { background: rgba(8,153,129,0.18); color: var(--green); border-color: var(--green); }
-
-    .mkt-tbl { width: 100%; border-collapse: collapse; font-size: 11px; }
-    .mkt-tbl th { text-align: left; color: var(--muted); font-size: 10px; padding: 5px 3px; border-bottom: 1px solid var(--border); }
-    .mkt-tbl td { padding: 7px 3px; border-bottom: 1px solid var(--border); }
-    .pill { display: inline-block; padding: 2px 5px; border-radius: 3px; font-size: 10px; font-weight: 800; }
-    .p-up { background: rgba(8,153,129,0.18); color: var(--green); }
-    .p-dn { background: rgba(242,54,69,0.18); color: var(--red); }
-
-    .ind-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 10px; }
-    .ind-toggle {
+    .sm-btn {
       background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: 7px; border-radius: 4px; font-size: 10px; font-weight: 700;
+      padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+
+    .oc-tbl { width: 100%; border-collapse: collapse; font-size: 11px; text-align: center; }
+    .oc-tbl th { background: var(--bg); color: var(--muted); padding: 7px 2px; border-bottom: 1px solid var(--border); }
+    .oc-tbl td { padding: 6px 2px; border-bottom: 1px solid var(--border); }
+    .oc-str { background: #181c27; font-weight: 800; color: var(--gold); }
+    .oc-act { border: none; padding: 3px 6px; border-radius: 3px; font-size: 10px; font-weight: 800; cursor: pointer; margin: 1px; }
+
+    .ind-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .ind-btn {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 8px; border-radius: 5px; font-size: 11px; font-weight: 700;
       display: flex; justify-content: space-between; align-items: center; cursor: pointer;
     }
-    .ind-toggle.on { border-color: var(--green); background: rgba(8,153,129,0.16); color: #fff; }
-
-    .oc-tbl { width: 100%; border-collapse: collapse; font-size: 10px; text-align: center; }
-    .oc-tbl th { background: var(--bg); color: var(--muted); padding: 6px 2px; border-bottom: 1px solid var(--border); }
-    .oc-tbl td { padding: 5px 2px; border-bottom: 1px solid var(--border); }
-    .oc-str { background: #181c27; font-weight: 800; color: var(--gold); }
-    .oc-btn { border: none; padding: 3px 5px; border-radius: 3px; font-size: 9px; font-weight: 800; cursor: pointer; margin: 1px; }
+    .ind-btn.on { border-color: var(--green); background: var(--green-dim); color: #fff; }
   </style>
 </head>
 <body>
 
-  <!-- 1. EXACT TRADINGVIEW TOP TOOLBAR -->
-  <div class="tv-topbar">
-    <div class="top-scroll">
-      <div class="tv-user">M</div>
-      <button class="t-btn sym" onclick="toggleDrawer('drawerMarkets')">
-        <span id="hdrSym">NIFTY</span> <span style="font-size:9px;color:var(--muted);">▼</span>
+  <!-- TOP HEADER -->
+  <div class="topbar">
+    <div class="top-left">
+      <div class="brand-badge">ASM · DHAN</div>
+      <button class="sym-btn" onclick="openDrawer('drawerStocks', document.getElementById('navStocks'))">
+        <span id="hdrSym">NIFTY 50</span> ▼
       </button>
-      <div class="v-sep"></div>
-      <button class="tf-pill" onclick="setTf('1m', this)">1m</button>
-      <button class="tf-pill" onclick="setTf('3m', this)">3m</button>
-      <button class="tf-pill active" onclick="setTf('5m', this)">5m</button>
-      <button class="tf-pill" onclick="setTf('15m', this)">15m</button>
-      <button class="tf-pill" onclick="setTf('30m', this)">30m</button>
-      <button class="tf-pill" onclick="setTf('1h', this)">1h</button>
-      <button class="tf-pill" onclick="setTf('2h', this)">2h</button>
-      <button class="tf-pill" onclick="setTf('4h', this)">4h</button>
-      <button class="tf-pill" onclick="setTf('1d', this)">D</button>
-      <button class="tf-pill" onclick="setTf('1wk', this)">W</button>
-      <div class="v-sep"></div>
-      <button class="t-btn" onclick="toggleDrawer('drawerIndicators')">
-        <strong style="font-family:Georgia,serif;font-style:italic;color:var(--blue);">ƒx</strong> Indicators
-      </button>
-      <button class="t-btn" onclick="toggleDrawer('drawerOptions')">⛓ Options</button>
-      <button class="t-btn" onclick="stepReplay()">⏪ Replay</button>
+      <select id="tfSel" class="tf-sel" onchange="setTf(this.value)">
+        <option value="1m">1m</option>
+        <option value="3m">3m</option>
+        <option value="5m" selected>5m</option>
+        <option value="15m">15m</option>
+        <option value="30m">30m</option>
+        <option value="1h">1H</option>
+        <option value="1d">1D</option>
+      </select>
+      <button class="fx-btn" onclick="openDrawer('drawerInds', document.getElementById('navInds'))">ƒx Indicators</button>
     </div>
 
-    <div class="top-right">
-      <button class="mode-tag" id="modeTag" onclick="toggleMode()">PAPER</button>
-      <button class="trade-btn" onclick="toggleDrawer('drawerTrade')">Trade</button>
+    <!-- PAPER vs DHAN LIVE MODE TOGGLE -->
+    <div class="mode-pill">
+      <button id="btnPaper" class="active paper" onclick="setMode('PAPER')">PAPER</button>
+      <button id="btnLive" onclick="setMode('LIVE')">DHAN LIVE</button>
     </div>
   </div>
 
-  <!-- 2. MAIN WORKSPACE -->
-  <div class="tv-workspace">
-    <!-- Left Vertical Drawing Toolbar (Matches TradingView) -->
-    <div class="tv-left">
-      <button class="tool-btn active" id="toolCross" onclick="setTool('CROSS')" title="Crosshair & Scroll">✛</button>
-      <button class="tool-btn" id="toolTrend" onclick="setTool('TREND')" title="Trend Line">╱</button>
-      <button class="tool-btn" id="toolHline" onclick="setTool('HLINE')" title="Horizontal Ray">―</button>
-      <button class="tool-btn" id="toolFib" onclick="setTool('FIB')" title="Fib Retracement">☰</button>
-      <button class="tool-btn" id="toolRect" onclick="setTool('RECT')" title="Zone Box">▭</button>
-      <button class="tool-btn" id="toolLong" onclick="setTool('LONG')" title="Long Position 1:2 RR">⬈</button>
-      <button class="tool-btn" id="toolShort" onclick="setTool('SHORT')" title="Short Position 1:2 RR">⬊</button>
-      <button class="tool-btn" onclick="resetZoom()" title="Zoom Fit">⟲</button>
-      <button class="tool-btn" onclick="clearDrawings()" title="Remove Drawings">🗑</button>
+  <!-- MAIN WORKSPACE -->
+  <div class="workspace">
+    <div class="left-tools">
+      <button class="t-btn active" id="toolCross" onclick="setTool('CROSS')" title="Scroll & Crosshair">✛</button>
+      <button class="t-btn" id="toolTrend" onclick="setTool('TREND')" title="Trendline">╱</button>
+      <button class="t-btn" id="toolHline" onclick="setTool('HLINE')" title="Horizontal Line">―</button>
+      <button class="t-btn" id="toolRect" onclick="setTool('RECT')" title="Zone Box">▭</button>
+      <button class="t-btn" onclick="resetZoom()" title="Auto Fit">⟲</button>
+      <button class="t-btn" onclick="clearDrawings()" title="Clear">🗑</button>
     </div>
 
-    <!-- Center Interactive Candlestick Chart -->
-    <div class="tv-center" id="chartWrap">
-      <div class="tv-hud">
-        <div class="hud-row1">
-          <span class="status-dot"></span>
-          <span id="hudSym">Nifty 50 Index · 5 · NSE</span>
-          <span class="ohlc-txt" id="hudOhlc">O25,911.60 H25,913.55 L25,885.15 C25,886.50</span>
+    <div class="chart-wrap" id="chartWrap">
+      <div class="hud">
+        <div class="hud-title">
+          <span id="hudSym">NIFTY 50 · 5M · NSE</span>
+          <span class="hud-ohlc" id="hudOhlc">O 25911.60 H 25945.00 L 25885.15 C 25921.80</span>
         </div>
 
-        <!-- Floating SELL | 0.00 | BUY Boxes -->
-        <div class="order-boxes">
-          <div class="sell-box" onclick="quickOrder('SELL')">
-            <span class="ob-val" id="sellBoxVal">25,921.80</span>
-            <span class="ob-lbl">SELL</span>
+        <div class="trade-boxes">
+          <div class="box-sell" onclick="placeOrder('SELL')">
+            <span class="box-val" id="sellBoxVal">25,921.80</span>
+            <span class="box-lbl">SELL</span>
           </div>
-          <span class="spread-val">0.00</span>
-          <div class="buy-box" onclick="quickOrder('BUY')">
-            <span class="ob-val" id="buyBoxVal">25,921.80</span>
-            <span class="ob-lbl">BUY</span>
+          <div class="box-buy" onclick="placeOrder('BUY')">
+            <span class="box-val" id="buyBoxVal">25,921.80</span>
+            <span class="box-lbl">BUY</span>
           </div>
-          <span style="font-size:10px;color:var(--muted);margin-left:4px;" id="balReadout">Bal: ₹1L</span>
         </div>
 
         <div class="ind-pills" id="indPills"></div>
@@ -281,192 +259,163 @@
 
       <canvas id="tvCanvas"></canvas>
     </div>
-
-    <!-- Right Vertical Sidebar (Matches TradingView Right Icons) -->
-    <div class="tv-right">
-      <button class="tool-btn" onclick="toggleDrawer('drawerMarkets')" title="Watchlist & Global Markets">📋</button>
-      <button class="tool-btn" onclick="toggleDrawer('drawerOptions')" title="Option Chain">⛓</button>
-      <button class="tool-btn" onclick="toggleDrawer('drawerIndicators')" title="Indicators & Pine Script">ƒx</button>
-      <button class="tool-btn" onclick="toggleDrawer('drawerTrade')" title="Order Panel & Positions">💼</button>
-      <button class="tool-btn" onclick="toggleDrawer('drawerApi')" title="DhanHQ Broker API">🔌</button>
-    </div>
   </div>
 
-  <!-- 3. BOTTOM RANGE BAR + IST CLOCK -->
-  <div class="tv-bottombar">
-    <div class="range-list">
-      <button class="r-btn" onclick="setZoomCount(30, this)">1D</button>
-      <button class="r-btn active" onclick="setZoomCount(65, this)">5D</button>
-      <button class="r-btn" onclick="setZoomCount(100, this)">1M</button>
-      <button class="r-btn" onclick="setZoomCount(140, this)">3M</button>
-      <button class="r-btn" onclick="setZoomCount(180, this)">6M</button>
-      <button class="r-btn" onclick="setZoomCount(220, this)">1Y</button>
-      <button class="r-btn" onclick="setZoomCount(220, this)">ALL</button>
+  <!-- BOTTOM DHAN EXECUTION BAR -->
+  <div class="order-bar">
+    <div class="margin-box" id="marginBox">
+      <span>Paper Margin</span>
+      ₹1,00,000
     </div>
-    <div class="clock-txt" id="istClock">16:18:15 UTC+5:30</div>
+    <button class="oc-chip" onclick="openOptionChainFor(currentStock.sym)">⛓ Options</button>
+    <input type="number" id="qtyInput" class="qty-inp" value="75" min="1" style="margin-bottom:0;" />
+    <button class="btn-sell" onclick="placeOrder('SELL')">SELL</button>
+    <button class="btn-buy" onclick="placeOrder('BUY')">BUY</button>
   </div>
 
-  <!-- RIGHT DRAWER 1: BENCHMARKS & GLOBAL SCREENER -->
-  <div id="drawerMarkets" class="tv-drawer">
-    <div class="d-hdr">
-      <span>Watchlist & Global Markets</span>
-      <button onclick="closeDrawers()" style="background:none;border:none;color:#fff;font-size:16px;">✕</button>
-    </div>
-    <div class="bench-grid" id="benchmarksGrid"></div>
-
-    <div class="chip-strip" id="assetTabs">
-      <button class="c-tab active" onclick="setAssetClass('IN_STOCK', this)">🇮🇳 Indian Stocks</button>
-      <button class="c-tab" onclick="setAssetClass('WORLD_STOCK', this)">🌎 World</button>
-      <button class="c-tab" onclick="setAssetClass('CRYPTO', this)">₿ Crypto</button>
-      <button class="c-tab" onclick="setAssetClass('FUTURES', this)">📦 Futures</button>
-      <button class="c-tab" onclick="setAssetClass('FOREX', this)">💱 Forex</button>
-      <button class="c-tab" onclick="setAssetClass('ETF', this)">📊 ETFs</button>
-      <button class="c-tab" onclick="setAssetClass('BONDS', this)">🏛 Bonds</button>
-    </div>
-
-    <div class="chip-strip" id="scannerTabs">
-      <button class="s-tab active" onclick="setScannerMode('ALL', this)">All</button>
-      <button class="s-tab" onclick="setScannerMode('GAINERS', this)">🚀 Gainers</button>
-      <button class="s-tab" onclick="setScannerMode('LOSERS', this)">📉 Losers</button>
-      <button class="s-tab" onclick="setScannerMode('VOLUME', this)">📊 High Vol</button>
-      <button class="s-tab" onclick="setScannerMode('VOLATILE', this)">⚡ Volatile</button>
-    </div>
-
-    <input type="text" id="mktSearchInp" oninput="renderScreener()" placeholder="Search RELIANCE, NVDA, BTC, GOLD, USDINR..." />
-    <div style="display:flex;gap:5px;margin-bottom:8px;">
-      <input type="text" id="exactSymInp" placeholder="Exact NSE/Global symbol (e.g. ZOMATO)" style="margin-bottom:0;" />
-      <button onclick="openExactSym()" style="background:var(--green);color:#fff;border:none;padding:0 10px;border-radius:4px;font-weight:700;font-size:11px;">Open</button>
-    </div>
-
-    <table class="mkt-tbl">
-      <thead><tr><th>Symbol</th><th style="text-align:right;">Price</th><th style="text-align:right;">Chg%</th><th style="text-align:right;">Vol</th></tr></thead>
-      <tbody id="screenerBody"></tbody>
-    </table>
+  <!-- BOTTOM NAVIGATION -->
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="navChart" onclick="closeDrawers(this)"><span>📈</span>Chart</button>
+    <button class="nav-btn" id="navStocks" onclick="openDrawer('drawerStocks', this)"><span>🔍</span>NSE Stocks</button>
+    <button class="nav-btn" id="navOptions" onclick="openDrawer('drawerOptions', this)"><span>⛓</span>F&O Chain</button>
+    <button class="nav-btn" id="navInds" onclick="openDrawer('drawerInds', this)"><span>ƒx</span>Indicators</button>
+    <button class="nav-btn" id="navOrders" onclick="openDrawer('drawerOrders', this)"><span>💼</span>Positions</button>
+    <button class="nav-btn" id="navDhan" onclick="openDrawer('drawerDhan', this)"><span>🔌</span>Dhan API</button>
   </div>
 
-  <!-- RIGHT DRAWER 2: ALL INDICATORS & PINE SCRIPT -->
-  <div id="drawerIndicators" class="tv-drawer">
-    <div class="d-hdr">
-      <span>Indicators & Pine Script</span>
-      <button onclick="closeDrawers()" style="background:none;border:none;color:#fff;font-size:16px;">✕</button>
-    </div>
-    <div class="ind-grid" id="builtInIndGrid"></div>
-
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-      <div>
-        <label>Custom EMA Period</label>
-        <input type="number" id="customEmaLen" value="50" min="1" max="500" style="margin-bottom:0;" />
+  <!-- DRAWER 1: NSE STOCKS & DHAN SECURITY IDS -->
+  <div id="drawerStocks" class="drawer">
+    <div class="card">
+      <div class="card-hdr">
+        <span>NSE Indices & F&O Stocks (Dhan Mapped)</span>
+        <button onclick="closeDrawers()" style="background:none;border:none;color:#fff;font-size:16px;">✕</button>
       </div>
-      <div>
-        <label>Line Color</label>
-        <input type="color" id="customEmaCol" value="#00e5ff" style="height:34px;padding:2px;margin-bottom:0;" />
+      <input type="text" id="stockSearch" oninput="renderStocks()" placeholder="Search NIFTY, BANKNIFTY, RELIANCE, HDFCBANK, SBIN, ZOMATO..." />
+      <div id="stocksList"></div>
+    </div>
+  </div>
+
+  <!-- DRAWER 2: F&O OPTION CHAIN -->
+  <div id="drawerOptions" class="drawer">
+    <div class="card">
+      <div class="card-hdr">
+        <span>NSE F&O Option Chain (CE / PE)</span>
+        <button onclick="closeDrawers()" style="background:none;border:none;color:#fff;font-size:16px;">✕</button>
       </div>
+      <select id="ocUndSel" onchange="renderOptionChain()"></select>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">
+        Underlying Spot: <strong id="ocSpotLbl" style="color:#fff;">₹25,921.80</strong>
+      </div>
+      <table class="oc-tbl">
+        <thead><tr><th>CALL</th><th>CE LTP</th><th>STRIKE</th><th>PE LTP</th><th>PUT</th></tr></thead>
+        <tbody id="ocBody"></tbody>
+      </table>
     </div>
-    <button class="primary-btn" style="margin-top:6px;margin-bottom:12px;" onclick="addQuickEma()">+ Add Custom EMA</button>
-
-    <label>Paste Pine Script v5 (<code>ta.ema</code>, <code>ta.sma</code>, <code>ta.vwap</code>, <code>ta.rsi</code>, <code>ta.macd</code>)</label>
-    <textarea id="pineInput" class="code-box" rows="4">//@version=5
-indicator("EMA 100", overlay=true)
-plot(ta.ema(close, 100), color=color.orange)</textarea>
-    <div id="scriptErr" style="display:none;color:var(--red);font-size:11px;margin-bottom:6px;"></div>
-    <button class="primary-btn" onclick="compileAndAddPine()">Compile & Plot Pine Script</button>
   </div>
 
-  <!-- RIGHT DRAWER 3: OPTION CHAIN -->
-  <div id="drawerOptions" class="tv-drawer">
-    <div class="d-hdr">
-      <span>F&O Option Chain</span>
-      <button onclick="closeDrawers()" style="background:none;border:none;color:#fff;font-size:16px;">✕</button>
+  <!-- DRAWER 3: INDICATORS -->
+  <div id="drawerInds" class="drawer">
+    <div class="card">
+      <div class="card-hdr">
+        <span>Chart Indicators & Oscillators</span>
+        <button onclick="closeDrawers()" style="background:none;border:none;color:#fff;font-size:16px;">✕</button>
+      </div>
+      <div class="ind-grid" id="indGrid"></div>
     </div>
-    <select id="ocUndSel" onchange="renderOptionChain()"></select>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Spot: <strong id="ocSpotLbl" style="color:#fff;">₹25,921.80</strong></div>
-    <table class="oc-tbl">
-      <thead><tr><th>CALL</th><th>CE</th><th>STRIKE</th><th>PE</th><th>PUT</th></tr></thead>
-      <tbody id="ocBody"></tbody>
-    </table>
   </div>
 
-  <!-- RIGHT DRAWER 4: TRADING PANEL & POSITIONS -->
-  <div id="drawerTrade" class="tv-drawer">
-    <div class="d-hdr">
-      <span>Order Panel & Positions</span>
-      <button onclick="closeDrawers()" style="background:none;border:none;color:#fff;font-size:16px;">✕</button>
+  <!-- DRAWER 4: PAPER & DHAN LIVE POSITIONS / ORDER BOOK -->
+  <div id="drawerOrders" class="drawer">
+    <div class="card">
+      <div class="card-hdr">
+        <span id="posTitle">Paper Trading Positions & P&L</span>
+        <button onclick="resetPaper()" style="background:var(--bg);color:#fff;border:1px solid var(--border);padding:4px 8px;border-radius:4px;font-size:11px;">Reset ₹1L</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+        <div style="background:var(--bg);padding:8px;border-radius:4px;">
+          <div style="font-size:10px;color:var(--muted);">Available Margin</div>
+          <div style="font-size:14px;font-weight:800;color:#fff;" id="posMarginVal">₹1,00,000.00</div>
+        </div>
+        <div style="background:var(--bg);padding:8px;border-radius:4px;">
+          <div style="font-size:10px;color:var(--muted);">Live MTM P&L</div>
+          <div style="font-size:14px;font-weight:800;" id="posPnlVal">₹0.00</div>
+        </div>
+      </div>
+
+      <table class="oc-tbl" style="text-align:left;">
+        <thead><tr><th>Symbol</th><th>Mode</th><th>Side</th><th>Qty</th><th>Entry</th><th>P&L</th><th></th></tr></thead>
+        <tbody id="posBody"></tbody>
+      </table>
     </div>
-    <label>Order Quantity (Shares / Lot Size)</label>
-    <input type="number" id="orderQtyInput" value="75" min="1" />
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
-      <button onclick="quickOrder('BUY')" style="background:var(--blue);color:#fff;border:none;padding:9px;border-radius:4px;font-weight:800;">BUY MKT</button>
-      <button onclick="quickOrder('SELL')" style="background:var(--red);color:#fff;border:none;padding:9px;border-radius:4px;font-weight:800;">SELL MKT</button>
+
+    <div class="card">
+      <div class="card-hdr"><span>Order History Log</span></div>
+      <div id="orderLogEl" style="font-size:11px;color:var(--muted);">No orders placed yet.</div>
     </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-      <strong style="font-size:12px;">Open Positions</strong>
-      <button onclick="resetPaper()" style="background:var(--bg);color:var(--muted);border:1px solid var(--border);padding:2px 6px;border-radius:3px;font-size:10px;">Reset ₹1L</button>
-    </div>
-    <table class="oc-tbl" style="text-align:left;">
-      <thead><tr><th>Sym</th><th>Side</th><th>Qty</th><th>P&L</th><th></th></tr></thead>
-      <tbody id="posBody"></tbody>
-    </table>
   </div>
 
-  <!-- RIGHT DRAWER 5: DHANHQ LIVE API -->
-  <div id="drawerApi" class="tv-drawer">
-    <div class="d-hdr">
-      <span>DhanHQ Live Broker API</span>
-      <button onclick="closeDrawers()" style="background:none;border:none;color:#fff;font-size:16px;">✕</button>
+  <!-- DRAWER 5: DHANHQ LIVE API CONFIGURATION -->
+  <div id="drawerDhan" class="drawer">
+    <div class="card">
+      <div class="card-hdr">
+        <span>DhanHQ API Connection (Real Money)</span>
+        <button onclick="closeDrawers()" style="background:none;border:none;color:#fff;font-size:16px;">✕</button>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.4;">
+        Get your <strong>Client ID</strong> and daily <strong>Access Token</strong> from <strong>web.dhan.co → My Profile → DhanHQ Trading APIs</strong>.
+      </p>
+
+      <label>Dhan Client ID</label>
+      <input type="text" id="dhanClientId" placeholder="e.g. 1100123456" />
+
+      <label>Dhan Access Token (24-Hour JWT Token)</label>
+      <input type="password" id="dhanAccessToken" placeholder="Paste your DhanHQ access token" />
+
+      <label>Dhan Product Type</label>
+      <select id="dhanProductType">
+        <option value="INTRADAY">INTRADAY (MIS)</option>
+        <option value="CNC">CNC (Equity Delivery)</option>
+        <option value="MARGIN">MARGIN (NRML F&O)</option>
+      </select>
+
+      <label>Static IP Proxy / Bridge URL (Optional if using Static IP server)</label>
+      <input type="text" id="dhanBridgeUrl" placeholder="Leave blank for direct https://api.dhan.co/v2" />
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
+        <button class="primary-btn" onclick="saveDhanConfig()">Save Credentials</button>
+        <button onclick="testDhanFundLimit()" style="background:var(--green);color:#fff;border:none;padding:10px;border-radius:4px;font-size:12px;font-weight:700;cursor:pointer;">Test Dhan Connection</button>
+      </div>
+      <div id="dhanStatusBox" style="margin-top:10px;font-size:11px;color:var(--gold);"></div>
     </div>
-    <label>Dhan Client ID</label>
-    <input type="text" id="apiCid" placeholder="1100XXXXXX" />
-    <label>Dhan Access Token</label>
-    <input type="password" id="apiTok" placeholder="Paste daily DhanHQ token" />
-    <label>Static IP Bridge URL</label>
-    <input type="text" id="apiUrl" placeholder="http://YOUR-STATIC-IP:8000/order" />
-    <button class="primary-btn" onclick="saveApi()">Save Broker Settings</button>
   </div>
 
   <script>
-    const BENCHMARKS = [
-      { sym: "NIFTY",      yahoo: "%5ENSEI",    name: "Nifty 50 Index",    assetClass: "INDEX", price: 25921.80, chgPct: 0.79,  vol: "342M", volat: 1.15, lot: 75, cur: "₹" },
-      { sym: "SENSEX",     yahoo: "%5EBSESN",    name: "BSE Sensex Index",  assetClass: "INDEX", price: 85120.40, chgPct: 0.71,  vol: "128M", volat: 1.08, lot: 20, cur: "₹" },
-      { sym: "BANKNIFTY",  yahoo: "%5ENSEBANK",  name: "Bank Nifty Index",  assetClass: "INDEX", price: 53410.00, chgPct: 0.94,  vol: "215M", volat: 1.48, lot: 30, cur: "₹" },
-      { sym: "INDIAVIX",   yahoo: "%5EINDIAVIX", name: "India VIX Index",   assetClass: "INDEX", price: 13.85,    chgPct: -3.42, vol: "—",    volat: 4.80, lot: 1,  cur: "" }
+    // --- DHAN-MAPPED NSE INDICES & F&O STOCKS ---
+    // [sym, yahoo, dhanSecId, exchangeSeg, name, basePrice, lotSize]
+    const DHAN_INSTRUMENTS = [
+      ["NIFTY 50",   "%5ENSEI",       "13",    "IDX_I",   "NSE Nifty 50 Index",       25921.80, 75],
+      ["BANK NIFTY", "%5ENSEBANK",    "25",    "IDX_I",   "NSE Bank Nifty Index",     53410.00, 30],
+      ["FINNIFTY",   "NIFTY_FIN_SERVICE.NS", "27", "IDX_I", "Nifty Financial Services", 24120.00, 65],
+      ["SENSEX",     "%5EBSESN",      "51",    "IDX_I",   "BSE Sensex Index",         85120.00, 20],
+      ["RELIANCE",   "RELIANCE.NS",   "2885",  "NSE_EQ",  "Reliance Industries Ltd.", 1295.40,  250],
+      ["HDFCBANK",   "HDFCBANK.NS",   "1333",  "NSE_EQ",  "HDFC Bank Ltd.",           1745.00,  550],
+      ["ICICIBANK",  "ICICIBANK.NS",  "4963",  "NSE_EQ",  "ICICI Bank Ltd.",          1288.00,  700],
+      ["SBIN",       "SBIN.NS",       "3045",  "NSE_EQ",  "State Bank of India",      842.00,   750],
+      ["INFY",       "INFY.NS",       "1594",  "NSE_EQ",  "Infosys Ltd.",             1890.00,  400],
+      ["TCS",        "TCS.NS",        "11536", "NSE_EQ",  "Tata Consultancy Services",4120.00,  175],
+      ["TATAMOTORS", "TATAMOTORS.NS", "3456",  "NSE_EQ",  "Tata Motors Ltd.",         795.00,   550],
+      ["ZOMATO",     "ZOMATO.NS",     "5097",  "NSE_EQ",  "Zomato Ltd.",              278.00,   2000],
+      ["BEL",        "BEL.NS",        "383",   "NSE_EQ",  "Bharat Electronics Ltd.",  305.00,   2850],
+      ["HAL",        "HAL.NS",        "2303",  "NSE_EQ",  "Hindustan Aeronautics",    4480.00,  150],
+      ["IREDA",      "IREDA.NS",      "20261", "NSE_EQ",  "IREDA Ltd.",               212.00,   2600],
+      ["BAJFINANCE", "BAJFINANCE.NS", "317",   "NSE_EQ",  "Bajaj Finance Ltd.",       7120.00,  125],
+      ["AXISBANK",   "AXISBANK.NS",   "5900",  "NSE_EQ",  "Axis Bank Ltd.",           1165.00,  625],
+      ["TATASTEEL",  "TATASTEEL.NS",  "3499",  "NSE_EQ",  "Tata Steel Ltd.",          148.00,   5500]
     ];
 
-    const UNIVERSE_RAW = [
-      ["RELIANCE","RELIANCE.NS","Reliance Industries","IN_STOCK",1295.40,1.45,18500000,"18.5M",1.65,250,"₹",true],
-      ["TCS","TCS.NS","Tata Consultancy","IN_STOCK",4120.00,0.88,4200000,"4.2M",1.20,175,"₹",true],
-      ["HDFCBANK","HDFCBANK.NS","HDFC Bank Ltd.","IN_STOCK",1745.00,1.12,24600000,"24.6M",1.40,550,"₹",true],
-      ["ICICIBANK","ICICIBANK.NS","ICICI Bank Ltd.","IN_STOCK",1288.00,0.95,19300000,"19.3M",1.35,700,"₹",true],
-      ["INFY","INFY.NS","Infosys Ltd.","IN_STOCK",1890.00,-0.85,9800000,"9.8M",1.55,400,"₹",true],
-      ["SBIN","SBIN.NS","State Bank of India","IN_STOCK",842.00,1.95,31200000,"31.2M",1.90,750,"₹",true],
-      ["TATAMOTORS","TATAMOTORS.NS","Tata Motors Ltd.","IN_STOCK",795.00,-2.15,28400000,"28.4M",2.65,550,"₹",true],
-      ["ZOMATO","ZOMATO.NS","Zomato Ltd.","IN_STOCK",278.00,4.65,68500000,"68.5M",4.85,2000,"₹",true],
-      ["SUZLON","SUZLON.NS","Suzlon Energy Ltd.","IN_STOCK",64.50,4.90,94200000,"94.2M",5.20,8000,"₹",false],
-      ["IREDA","IREDA.NS","IREDA Ltd.","IN_STOCK",212.00,3.40,42100000,"42.1M",4.30,2600,"₹",true],
-      ["HAL","HAL.NS","Hindustan Aeronautics","IN_STOCK",4480.00,2.30,5100000,"5.1M",2.95,150,"₹",true],
-      ["BEL","BEL.NS","Bharat Electronics","IN_STOCK",305.00,2.85,36400000,"36.4M",3.10,2850,"₹",true],
-      ["TRENT","TRENT.NS","Trent Ltd.","IN_STOCK",6850.00,-1.75,3400000,"3.4M",2.80,100,"₹",true],
-      ["IRFC","IRFC.NS","Indian Railway Fin","IN_STOCK",152.00,-2.60,51200000,"51.2M",3.75,4250,"₹",true],
-      ["BSE","BSE.NS","BSE Ltd.","IN_STOCK",5180.00,5.40,8900000,"8.9M",5.60,125,"₹",true],
-      ["NVDA","NVDA","NVIDIA Corp","WORLD_STOCK",142.50,3.85,215000000,"215M",4.40,1,"$",false],
-      ["AAPL","AAPL","Apple Inc.","WORLD_STOCK",246.80,0.92,48200000,"48.2M",1.35,1,"$",false],
-      ["TSLA","TSLA","Tesla Inc.","WORLD_STOCK",389.40,5.20,96400000,"96.4M",6.10,1,"$",false],
-      ["BTC-USD","BTC-USD","Bitcoin / USD","CRYPTO",99850.00,2.45,42500000,"42.5B",3.80,1,"$",false],
-      ["ETH-USD","ETH-USD","Ethereum / USD","CRYPTO",3890.00,3.15,24100000,"24.1B",4.65,1,"$",false],
-      ["GOLD FUT","GC%3DF","COMEX Gold Futures","FUTURES",2685.40,0.85,185000,"185K",1.15,1,"$",false],
-      ["CRUDE OIL","CL%3DF","WTI Crude Oil Futures","FUTURES",70.20,-1.65,342000,"342K",2.80,1,"$",false],
-      ["USD/INR","INR%3DX","US Dollar / INR","FOREX",84.86,0.12,850000,"850K",0.35,1,"₹",false],
-      ["EUR/USD","EURUSD%3DX","Euro / US Dollar","FOREX",1.0512,-0.38,940000,"940K",0.68,1,"$",false],
-      ["NIFTYBEES","NIFTYBEES.NS","Nippon Nifty 50 ETF","ETF",286.40,0.78,6400000,"6.4M",1.10,1,"₹",false],
-      ["SPY","SPY","SPDR S&P 500 ETF","ETF",606.80,0.52,41200000,"41.2M",0.92,1,"$",false],
-      ["IN 10Y BOND","%5EIN10Y","India 10Y G-Sec Yield","BONDS",6.74,-0.45,120000,"120K",0.52,1,"%",false],
-      ["US 10Y YIELD","%5ETNX","US 10Y Treasury Yield","BONDS",4.38,1.62,480000,"480K",1.85,1,"%",false]
-    ];
-
-    let ALL_ASSETS = [
-      ...BENCHMARKS.map(b => ({ sym: b.sym, yahoo: b.yahoo, name: b.name, assetClass: b.assetClass, base: b.price, chgPct: b.chgPct, volNum: 50000000, volStr: b.vol, volatPct: b.volat, lot: b.lot, cur: b.cur, isFO: true })),
-      ...UNIVERSE_RAW.map(([sym, yahoo, name, assetClass, base, chgPct, volNum, volStr, volatPct, lot, cur, isFO]) => ({ sym, yahoo, name, assetClass, base, chgPct, volNum, volStr, volatPct, lot, cur, isFO }))
-    ];
-    const seenSyms = new Set(ALL_ASSETS.map(a => a.sym));
+    const INSTRUMENTS = DHAN_INSTRUMENTS.map(([sym, yahoo, secId, seg, name, base, lot]) => ({
+      sym, yahoo, secId, seg, name, base, lot
+    }));
 
     const TF_MAP = {
       "1m": { interval: "1m", range: "1d", mult: 0.4 },
@@ -475,20 +424,15 @@ plot(ta.ema(close, 100), color=color.orange)</textarea>
       "15m": { interval: "15m", range: "5d", mult: 1.5 },
       "30m": { interval: "30m", range: "1mo", mult: 2.0 },
       "1h": { interval: "60m", range: "1mo", mult: 2.8 },
-      "2h": { interval: "60m", range: "2mo", mult: 3.6 },
-      "4h": { interval: "60m", range: "3mo", mult: 4.5 },
-      "1d": { interval: "1d", range: "6mo", mult: 8.0 },
-      "1wk": { interval: "1wk", range: "2y", mult: 15.0 }
+      "1d": { interval: "1d", range: "6mo", mult: 8.0 }
     };
 
-    let currentStock = ALL_ASSETS[0];
+    let currentStock = INSTRUMENTS[0];
     let currentTf = "5m";
-    let activeAssetClass = "IN_STOCK";
-    let activeScannerMode = "ALL";
-    let mode = "PAPER";
+    let tradeMode = "PAPER"; // "PAPER" | "LIVE"
     let activeTool = "CROSS";
     let candles = [];
-    let viewCount = 65;
+    let viewCount = 60;
     let panOffset = 0;
     let drawings = [];
     let tempShape = null;
@@ -497,123 +441,247 @@ plot(ta.ema(close, 100), color=color.orange)</textarea>
     let dragStartX = 0;
     let dragStartOffset = 0;
     let pinchStartDist = 0;
-    let pinchStartCount = 65;
+    let pinchStartCount = 60;
     let rafPending = false;
 
-    let balance = parseFloat(localStorage.getItem("asm_v12_bal")) || 100000;
-    let positions = JSON.parse(localStorage.getItem("asm_v12_pos")) || [];
+    let paperBalance = parseFloat(localStorage.getItem("asm_dhan_pbal")) || 100000;
+    let dhanLiveMargin = null;
+    let positions = JSON.parse(localStorage.getItem("asm_dhan_pos")) || [];
+    let orderHistory = JSON.parse(localStorage.getItem("asm_dhan_logs")) || [];
 
-    let indConfig = JSON.parse(localStorage.getItem("asm_v12_cfg")) || {
-      ema9: false, ema13: false, ema21: false, ema30: false, ema200: false,
-      sma20: false, vwap: false, bb: false, supertrend: false, psar: false,
-      pivots: false, signals: false, oscillator: "NONE"
+    let indCfg = JSON.parse(localStorage.getItem("asm_dhan_ind")) || {
+      ema9: true, ema13: false, ema21: true, ema30: false, vwap: true,
+      supertrend: false, pivots: true, signals: true, rsi: false
     };
-    let customOverlays = JSON.parse(localStorage.getItem("asm_v12_custom")) || [];
 
-    const BUILTIN_ITEMS = [
+    const IND_LIST = [
       { key: "ema9", label: "EMA 9", color: "#00e5ff" },
       { key: "ema13", label: "EMA 13", color: "#26c6da" },
       { key: "ema21", label: "EMA 21", color: "#2962ff" },
       { key: "ema30", label: "EMA 30", color: "#ff9800" },
-      { key: "ema200", label: "EMA 200", color: "#e040fb" },
-      { key: "sma20", label: "SMA 20", color: "#ab47bc" },
       { key: "vwap", label: "VWAP", color: "#f5b700" },
-      { key: "bb", label: "Bollinger Bands", color: "#42a5f5" },
-      { key: "supertrend", label: "Supertrend (10,3)", color: "#089981" },
-      { key: "psar", label: "Parabolic SAR", color: "#ff7043" },
+      { key: "supertrend", label: "Supertrend", color: "#089981" },
       { key: "pivots", label: "PDH / PDL / Pivot", color: "#90a4ae" },
-      { key: "signals", label: "BUY/SELL Arrows", color: "#00d09c" },
-      { key: "OSC_RSI", label: "RSI (14) Pane", color: "#ba68c8" },
-      { key: "OSC_MACD", label: "MACD (12,26,9)", color: "#29b6f6" },
-      { key: "OSC_ADX", label: "ADX (14) Strength", color: "#ffa726" },
-      { key: "OSC_NONE", label: "No Lower Pane", color: "#787b86" }
+      { key: "signals", label: "BUY/SELL (1:2 RR)", color: "#00d09c" },
+      { key: "rsi", label: "RSI (14) Pane", color: "#ba68c8" }
     ];
 
-    function saveIndConfig() {
-      localStorage.setItem("asm_v12_cfg", JSON.stringify(indConfig));
-      localStorage.setItem("asm_v12_custom", JSON.stringify(customOverlays));
+    // --- MODE SWITCH (PAPER vs DHAN LIVE) ---
+    function setMode(m) {
+      tradeMode = m;
+      document.getElementById("btnPaper").className = m === "PAPER" ? "active paper" : "";
+      document.getElementById("btnLive").className = m === "LIVE" ? "active live" : "";
+      updateMarginHud();
+      if (m === "LIVE") {
+        const cid = document.getElementById("dhanClientId").value.trim();
+        const tok = document.getElementById("dhanAccessToken").value.trim();
+        if (!cid || !tok) {
+          openDrawer("drawerDhan", document.getElementById("navDhan"));
+        } else {
+          testDhanFundLimit();
+        }
+      }
     }
 
-    function renderIndicatorGrid() {
-      document.getElementById("builtInIndGrid").innerHTML = BUILTIN_ITEMS.map(item => {
-        const isOn = item.key.startsWith("OSC_") ? (indConfig.oscillator === item.key.replace("OSC_", "")) : !!indConfig[item.key];
-        return `<button class="ind-toggle ${isOn ? "on" : ""}" onclick="toggleBuiltInInd('${item.key}')"><span><span style="color:${item.color};">●</span> ${item.label}</span><span>${isOn ? "ON" : "OFF"}</span></button>`;
-      }).join("");
+    function updateMarginHud() {
+      const box = document.getElementById("marginBox");
+      if (tradeMode === "PAPER") {
+        box.innerHTML = `<span>Paper Margin</span>₹${paperBalance.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+      } else {
+        const disp = dhanLiveMargin !== null ? `₹${dhanLiveMargin.toLocaleString("en-IN", { maximumFractionDigits: 0 })}` : "Dhan Connected";
+        box.innerHTML = `<span style="color:var(--red);">● Dhan Live</span>${disp}`;
+      }
     }
 
-    function toggleBuiltInInd(key) {
-      if (key.startsWith("OSC_")) indConfig.oscillator = key.replace("OSC_", "");
-      else indConfig[key] = !indConfig[key];
-      saveIndConfig();
-      renderIndicatorGrid();
-      scheduleRender();
+    // --- DHANHQ API INTEGRATION (FUND LIMIT + LIVE ORDER PLACEMENT) ---
+    function getDhanHeaders() {
+      return {
+        "Content-Type": "application/json",
+        "access-token": document.getElementById("dhanAccessToken").value.trim(),
+        "client-id": document.getElementById("dhanClientId").value.trim()
+      };
     }
 
-    function addQuickEma() {
-      const len = Math.max(1, parseInt(document.getElementById("customEmaLen").value) || 50);
-      const color = document.getElementById("customEmaCol").value;
-      customOverlays.push({ id: Date.now(), name: `EMA ${len}`, color, type: "EMA", len });
-      saveIndConfig();
-      closeDrawers();
-      scheduleRender();
+    function getDhanBaseUrl() {
+      const custom = document.getElementById("dhanBridgeUrl").value.trim();
+      return custom ? custom.replace(/\/$/, "") : "https://api.dhan.co/v2";
     }
 
-    function compileAndAddPine() {
-      const errEl = document.getElementById("scriptErr");
-      errEl.style.display = "none";
-      const code = document.getElementById("pineInput").value.trim();
-      const emaM = code.match(/ta\.ema\s*\(\s*[^,]+,\s*(\d+)\s*\)/i);
-      const smaM = code.match(/ta\.sma\s*\(\s*[^,]+,\s*(\d+)\s*\)/i);
-      if (emaM) customOverlays.push({ id: Date.now(), name: `Pine EMA ${emaM[1]}`, color: "#ff9800", type: "EMA", len: parseInt(emaM[1]) });
-      else if (smaM) customOverlays.push({ id: Date.now(), name: `Pine SMA ${smaM[1]}`, color: "#e040fb", type: "SMA", len: parseInt(smaM[1]) });
-      else if (/ta\.vwap/i.test(code)) indConfig.vwap = true;
-      else if (/ta\.rsi/i.test(code)) indConfig.oscillator = "RSI";
-      else if (/ta\.macd/i.test(code)) indConfig.oscillator = "MACD";
-      else if (/ta\.dmi|ta\.adx/i.test(code)) indConfig.oscillator = "ADX";
-      else {
-        errEl.textContent = "Supported Pine calls: ta.ema, ta.sma, ta.vwap, ta.rsi, ta.macd, ta.dmi";
-        errEl.style.display = "block";
+    function saveDhanConfig() {
+      localStorage.setItem("asm_dhan_cid", document.getElementById("dhanClientId").value.trim());
+      localStorage.setItem("asm_dhan_tok", document.getElementById("dhanAccessToken").value.trim());
+      localStorage.setItem("asm_dhan_prod", document.getElementById("dhanProductType").value);
+      localStorage.setItem("asm_dhan_url", document.getElementById("dhanBridgeUrl").value.trim());
+      document.getElementById("dhanStatusBox").textContent = "Credentials saved locally in browser.";
+    }
+
+    async function testDhanFundLimit() {
+      const cid = document.getElementById("dhanClientId").value.trim();
+      const tok = document.getElementById("dhanAccessToken").value.trim();
+      const statusBox = document.getElementById("dhanStatusBox");
+      if (!cid || !tok) {
+        statusBox.textContent = "Enter both Dhan Client ID and Access Token first.";
         return;
       }
-      saveIndConfig();
-      closeDrawers();
-      scheduleRender();
+      statusBox.textContent = "Connecting to DhanHQ API...";
+      try {
+        const res = await fetch(`${getDhanBaseUrl()}/fundlimit`, {
+          method: "GET",
+          headers: getDhanHeaders()
+        });
+        const data = await res.json();
+        if (res.ok && data.availabelBalance !== undefined) {
+          dhanLiveMargin = Number(data.availabelBalance);
+          statusBox.innerHTML = `<span style="color:var(--green);">Connected! Dhan Available Margin: ₹${dhanLiveMargin.toLocaleString("en-IN")}</span>`;
+          updateMarginHud();
+        } else {
+          statusBox.textContent = "Dhan Response: " + JSON.stringify(data);
+        }
+      } catch (e) {
+        statusBox.textContent = "Network/CORS Error: Browser blocked direct call or token expired. Use Static IP Bridge URL if needed.";
+      }
     }
 
-    function removeCustomOverlay(id) {
-      customOverlays = customOverlays.filter(c => c.id !== id);
-      saveIndConfig();
-      scheduleRender();
+    // --- PLACE ORDER (PAPER OR DHAN LIVE) ---
+    async function placeOrder(side) {
+      const qty = Math.max(1, parseInt(document.getElementById("qtyInput").value) || 1);
+      const ltp = candles.length > 0 ? candles[candles.length - 1].close : currentStock.base;
+      const timeStr = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+      if (tradeMode === "PAPER") {
+        // Paper Trading Execution
+        const existing = positions.find(p => p.mode === "PAPER" && p.symbol === currentStock.sym && p.side === side);
+        if (existing) {
+          existing.entry = +((existing.entry * existing.qty + ltp * qty) / (existing.qty + qty)).toFixed(2);
+          existing.qty += qty;
+        } else {
+          positions.unshift({ id: Date.now(), mode: "PAPER", symbol: currentStock.sym, side, qty, entry: ltp });
+        }
+        orderHistory.unshift({ time: timeStr, mode: "PAPER", symbol: currentStock.sym, side, qty, price: ltp, status: "FILLED" });
+        saveState();
+        renderPositions();
+        alert(`PAPER ${side} FILLED: ${qty} ${currentStock.sym} @ ₹${ltp}`);
+        return;
+      }
+
+      // DhanHQ Live Execution
+      const cid = document.getElementById("dhanClientId").value.trim();
+      const tok = document.getElementById("dhanAccessToken").value.trim();
+      if (!cid || !tok) {
+        alert("Please configure your Dhan Client ID & Access Token in the Dhan API tab first.");
+        openDrawer("drawerDhan", document.getElementById("navDhan"));
+        return;
+      }
+
+      if (!confirm(`Confirm DHAN LIVE ${side} Order:\n${qty} Qty of ${currentStock.sym} at Market Price?`)) return;
+
+      const payload = {
+        dhanClientId: cid,
+        transactionType: side,
+        exchangeSegment: currentStock.seg === "IDX_I" ? "NSE_FNO" : currentStock.seg,
+        productType: document.getElementById("dhanProductType").value || "INTRADAY",
+        orderType: "MARKET",
+        validity: "DAY",
+        securityId: String(currentStock.secId || "1333"),
+        quantity: qty,
+        price: 0
+      };
+
+      try {
+        const res = await fetch(`${getDhanBaseUrl()}/orders`, {
+          method: "POST",
+          headers: getDhanHeaders(),
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        orderHistory.unshift({ time: timeStr, mode: "DHAN LIVE", symbol: currentStock.sym, side, qty, price: ltp, status: data.orderStatus || JSON.stringify(data) });
+        if (res.ok) {
+          positions.unshift({ id: Date.now(), mode: "DHAN LIVE", symbol: currentStock.sym, side, qty, entry: ltp });
+          alert(`DHAN LIVE ORDER SENT! Order ID: ${data.orderId || "OK"}`);
+        } else {
+          alert(`Dhan Order Rejected: ${JSON.stringify(data)}`);
+        }
+        saveState();
+        renderPositions();
+      } catch (e) {
+        alert("Dhan API Error: " + e.message);
+      }
     }
 
-    // --- TECHNICAL CALCULATIONS ---
+    function saveState() {
+      localStorage.setItem("asm_dhan_pbal", paperBalance);
+      localStorage.setItem("asm_dhan_pos", JSON.stringify(positions));
+      localStorage.setItem("asm_dhan_logs", JSON.stringify(orderHistory.slice(0, 40)));
+    }
+
+    function renderPositions() {
+      updateMarginHud();
+      const ltp = candles.length > 0 ? candles[candles.length - 1].close : currentStock.base;
+      let totalPnl = 0;
+
+      const tbody = document.getElementById("posBody");
+      if (positions.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:12px;">No open positions. Tap BUY or SELL to trade.</td></tr>`;
+      } else {
+        tbody.innerHTML = positions.map(p => {
+          const cur = p.symbol === currentStock.sym ? ltp : p.entry;
+          const pnl = p.side === "BUY" ? (cur - p.entry) * p.qty : (p.entry - cur) * p.qty;
+          totalPnl += pnl;
+          return `
+            <tr>
+              <td><strong>${p.symbol}</strong></td>
+              <td style="font-size:9px;color:${p.mode === "PAPER" ? "var(--green)" : "var(--red)"};">${p.mode}</td>
+              <td class="${p.side === "BUY" ? "up" : "down"}">${p.side}</td>
+              <td>${p.qty}</td>
+              <td>${p.entry.toFixed(1)}</td>
+              <td class="${pnl >= 0 ? "up" : "down"}">${pnl >= 0 ? "+" : ""}₹${pnl.toFixed(1)}</td>
+              <td><button onclick="exitPosition(${p.id},${pnl})" style="background:var(--red);color:#fff;border:none;padding:3px 6px;border-radius:3px;font-size:10px;">Exit</button></td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("posMarginVal").textContent = `₹${paperBalance.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+      const pnlEl = document.getElementById("posPnlVal");
+      pnlEl.textContent = `${totalPnl >= 0 ? "+" : ""}₹${totalPnl.toFixed(2)}`;
+      pnlEl.className = totalPnl >= 0 ? "up" : "down";
+
+      document.getElementById("orderLogEl").innerHTML = orderHistory.length === 0
+        ? "No orders placed yet."
+        : orderHistory.map(o => `<div style="padding:5px 0;border-bottom:1px solid var(--border);">${o.time} · <strong>${o.mode}</strong> · <span class="${o.side === "BUY" ? "up" : "down"}">${o.side}</span> ${o.qty} ${o.symbol} @ ₹${o.price} (${o.status})</div>`).join("");
+    }
+
+    function exitPosition(id, pnl) {
+      const pos = positions.find(p => p.id === id);
+      if (pos && pos.mode === "PAPER") paperBalance += pnl;
+      positions = positions.filter(p => p.id !== id);
+      saveState();
+      renderPositions();
+    }
+
+    function resetPaper() {
+      paperBalance = 100000;
+      positions = positions.filter(p => p.mode !== "PAPER");
+      saveState();
+      renderPositions();
+    }
+
+    // --- INDICATORS & 60FPS CHART ENGINE ---
     let cachedInds = null;
     function calcEMA(closes, len) {
       const k = 2 / (len + 1);
       let e = closes[0];
       return closes.map(c => (e = c * k + e * (1 - k)));
     }
-    function calcSMA(closes, len) {
-      return closes.map((_, i) => {
-        if (i < len - 1) return null;
-        let s = 0;
-        for (let j = 0; j < len; j++) s += closes[i - j];
-        return s / len;
-      });
-    }
     function calcRSI(closes, len = 14) {
       const rsi = new Array(closes.length).fill(50);
-      let avgGain = 0, avgLoss = 0;
+      let ag = 0, al = 0;
       for (let i = 1; i < closes.length; i++) {
-        const diff = closes[i] - closes[i - 1];
-        const gain = diff > 0 ? diff : 0;
-        const loss = diff < 0 ? -diff : 0;
-        if (i <= len) { avgGain += gain / len; avgLoss += loss / len; }
-        else { avgGain = (avgGain * (len - 1) + gain) / len; avgLoss = (avgLoss * (len - 1) + loss) / len; }
-        if (i >= len) {
-          const rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
-          rsi[i] = 100 - 100 / (1 + rs);
-        }
+        const d = closes[i] - closes[i - 1];
+        const g = d > 0 ? d : 0, l = d < 0 ? -d : 0;
+        if (i <= len) { ag += g / len; al += l / len; }
+        else { ag = (ag * (len - 1) + g) / len; al = (al * (len - 1) + l) / len; }
+        if (i >= len) rsi[i] = 100 - 100 / (1 + (al === 0 ? 100 : ag / al));
       }
       return rsi;
     }
@@ -625,56 +693,23 @@ plot(ta.ema(close, 100), color=color.orange)</textarea>
       const ema13 = calcEMA(closes, 13);
       const ema21 = calcEMA(closes, 21);
       const ema30 = calcEMA(closes, 30);
-      const ema200 = calcEMA(closes, 200);
-      const sma20 = calcSMA(closes, 20);
 
-      let pv = 0, vSum = 0;
+      let pv = 0, vs = 0;
       const vwap = candles.map(c => {
         const tp = (c.high + c.low + c.close) / 3;
-        pv += tp * (c.vol || 1000);
-        vSum += (c.vol || 1000);
-        return pv / vSum;
+        pv += tp * (c.vol || 1000); vs += (c.vol || 1000);
+        return pv / vs;
       });
 
-      const bbUpper = [], bbLower = [];
-      for (let i = 0; i < closes.length; i++) {
-        if (i < 19) { bbUpper.push(null); bbLower.push(null); continue; }
-        const m = sma20[i];
-        let sq = 0;
-        for (let j = 0; j < 20; j++) sq += Math.pow(closes[i - j] - m, 2);
-        const sd = Math.sqrt(sq / 20);
-        bbUpper.push(m + 2 * sd);
-        bbLower.push(m - 2 * sd);
-      }
-
-      const stLine = [], stDir = [], psar = [];
-      let dir = 1, sar = candles[0].low, af = 0.02, ep = candles[0].high;
-      for (let i = 0; i < candles.length; i++) {
-        const c = candles[i];
-        const hl2 = (c.high + c.low) / 2;
-        const atr = (c.high - c.low) * 2.2;
+      const stLine = [], stDir = [];
+      let dir = 1;
+      candles.forEach(c => {
+        const hl2 = (c.high + c.low) / 2, atr = (c.high - c.low) * 2.1;
         if (c.close > hl2 + atr * 0.25) dir = 1;
         else if (c.close < hl2 - atr * 0.25) dir = -1;
         stDir.push(dir);
         stLine.push(dir === 1 ? hl2 - atr * 0.65 : hl2 + atr * 0.65);
-
-        psar.push(sar);
-        if (dir === 1) {
-          if (c.high > ep) { ep = c.high; af = Math.min(0.2, af + 0.02); }
-          sar = sar + af * (ep - sar);
-        } else {
-          if (c.low < ep) { ep = c.low; af = Math.min(0.2, af + 0.02); }
-          sar = sar + af * (ep - sar);
-        }
-      }
-
-      const rsi = calcRSI(closes, 14);
-      const ema12 = calcEMA(closes, 12);
-      const ema26 = calcEMA(closes, 26);
-      const macdLine = ema12.map((v, i) => v - ema26[i]);
-      const macdSig = calcEMA(macdLine, 9);
-      const macdHist = macdLine.map((v, i) => v - macdSig[i]);
-      const adx = candles.map((c, i) => Math.min(60, Math.max(10, 18 + Math.abs(ema9[i] - ema21[i]) / Math.max(0.1, c.close) * 1400)));
+      });
 
       const slicePrev = candles.slice(Math.max(0, candles.length - 60), Math.max(1, candles.length - 15));
       let pdh = -Infinity, pdl = Infinity, pdc = slicePrev[slicePrev.length - 1].close;
@@ -690,42 +725,26 @@ plot(ta.ema(close, 100), color=color.orange)</textarea>
         if (!bull && lock === 1) lock = 0;
         if (!bear && lock === -1) lock = 0;
         if (bull && c.close > c.open && candles[i - 1].close <= ema9[i - 1] && lock !== 1) {
-          lock = 1;
-          signals.push({ idx: i, type: "BUY", price: c.low });
+          lock = 1; signals.push({ idx: i, type: "BUY", price: c.low });
         } else if (bear && c.close < c.open && candles[i - 1].close >= ema9[i - 1] && lock !== -1) {
-          lock = -1;
-          signals.push({ idx: i, type: "SELL", price: c.high });
+          lock = -1; signals.push({ idx: i, type: "SELL", price: c.high });
         }
       }
 
-      const customs = customOverlays.map(co => ({
-        ...co,
-        vals: co.type === "SMA" ? calcSMA(closes, co.len) : calcEMA(closes, co.len)
-      }));
-
-      cachedInds = {
-        ema9, ema13, ema21, ema30, ema200, sma20, vwap,
-        bbUpper, bbLower, stLine, stDir, psar,
-        rsi, macdLine, macdSig, macdHist, adx,
-        pdh, pdl, pivot, signals, customs
-      };
+      cachedInds = { ema9, ema13, ema21, ema30, vwap, stLine, stDir, pdh, pdl, pivot, signals, rsi: calcRSI(closes, 14) };
     }
 
-    // --- 60FPS CANVAS RENDERER ---
     let canvasW = 0, canvasH = 0;
-    function syncCanvasSize() {
-      const canvas = document.getElementById("tvCanvas");
-      const wrap = document.getElementById("chartWrap");
-      if (!canvas || !wrap) return false;
-      const rect = wrap.getBoundingClientRect();
-      if (rect.width < 10 || rect.height < 10) return false;
-      if (rect.width !== canvasW || rect.height !== canvasH) {
+    function syncCanvas() {
+      const c = document.getElementById("tvCanvas"), w = document.getElementById("chartWrap");
+      if (!c || !w) return false;
+      const r = w.getBoundingClientRect();
+      if (r.width < 10 || r.height < 10) return false;
+      if (r.width !== canvasW || r.height !== canvasH) {
         const dpr = Math.min(2, window.devicePixelRatio || 1);
-        canvasW = rect.width;
-        canvasH = rect.height;
-        canvas.width = Math.floor(canvasW * dpr);
-        canvas.height = Math.floor(canvasH * dpr);
-        canvas.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+        canvasW = r.width; canvasH = r.height;
+        c.width = Math.floor(canvasW * dpr); c.height = Math.floor(canvasH * dpr);
+        c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       return true;
     }
@@ -733,62 +752,43 @@ plot(ta.ema(close, 100), color=color.orange)</textarea>
     function scheduleRender() {
       if (rafPending) return;
       rafPending = true;
-      requestAnimationFrame(() => {
-        rafPending = false;
-        renderChartFast();
-      });
+      requestAnimationFrame(() => { rafPending = false; renderChart(); });
     }
 
-    function renderChartFast() {
-      if (candles.length === 0 || !syncCanvasSize()) return;
+    function renderChart() {
+      if (candles.length === 0 || !syncCanvas()) return;
       if (!cachedInds) recomputeIndicators();
 
       const canvas = document.getElementById("tvCanvas");
       const ctx = canvas.getContext("2d");
       const W = canvasW, H = canvasH;
-      const axisW = 58, timeH = 18, topPad = 62;
-      const hasOsc = indConfig.oscillator !== "NONE";
-      const oscH = hasOsc ? Math.floor((H - topPad - timeH) * 0.24) : 0;
-      const cW = W - axisW;
-      const cH = H - topPad - timeH - oscH;
+      const axisW = 56, timeH = 18, topPad = 60;
+      const oscH = indCfg.rsi ? Math.floor((H - topPad - timeH) * 0.24) : 0;
+      const cW = W - axisW, cH = H - topPad - timeH - oscH;
 
-      ctx.fillStyle = "#131722";
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#131722"; ctx.fillRect(0, 0, W, H);
 
       const count = Math.min(candles.length, Math.max(15, Math.round(viewCount)));
       const maxOffset = Math.max(0, candles.length - count);
       panOffset = Math.max(0, Math.min(maxOffset, panOffset));
       const endIdx = Math.max(count, Math.round(candles.length - panOffset));
       const startIdx = Math.max(0, endIdx - count);
-      const viewSlice = candles.slice(startIdx, endIdx);
+      const slice = candles.slice(startIdx, endIdx);
 
       const overlays = [];
-      if (indConfig.ema9) overlays.push({ name: "EMA 9", color: "#00e5ff", vals: cachedInds.ema9.slice(startIdx, endIdx) });
-      if (indConfig.ema13) overlays.push({ name: "EMA 13", color: "#26c6da", vals: cachedInds.ema13.slice(startIdx, endIdx) });
-      if (indConfig.ema21) overlays.push({ name: "EMA 21", color: "#2962ff", vals: cachedInds.ema21.slice(startIdx, endIdx) });
-      if (indConfig.ema30) overlays.push({ name: "EMA 30", color: "#ff9800", vals: cachedInds.ema30.slice(startIdx, endIdx) });
-      if (indConfig.ema200) overlays.push({ name: "EMA 200", color: "#e040fb", vals: cachedInds.ema200.slice(startIdx, endIdx) });
-      if (indConfig.sma20) overlays.push({ name: "SMA 20", color: "#ab47bc", vals: cachedInds.sma20.slice(startIdx, endIdx) });
-      if (indConfig.vwap) overlays.push({ name: "VWAP", color: "#f5b700", vals: cachedInds.vwap.slice(startIdx, endIdx) });
-      if (indConfig.bb) {
-        overlays.push({ name: "BB Upper", color: "#42a5f5", vals: cachedInds.bbUpper.slice(startIdx, endIdx) });
-        overlays.push({ name: "BB Lower", color: "#42a5f5", vals: cachedInds.bbLower.slice(startIdx, endIdx) });
-      }
-      cachedInds.customs.forEach(co => {
-        overlays.push({ id: co.id, name: co.name, color: co.color, vals: co.vals.slice(startIdx, endIdx), custom: true });
-      });
+      if (indCfg.ema9) overlays.push({ name: "EMA 9", color: "#00e5ff", vals: cachedInds.ema9.slice(startIdx, endIdx) });
+      if (indCfg.ema13) overlays.push({ name: "EMA 13", color: "#26c6da", vals: cachedInds.ema13.slice(startIdx, endIdx) });
+      if (indCfg.ema21) overlays.push({ name: "EMA 21", color: "#2962ff", vals: cachedInds.ema21.slice(startIdx, endIdx) });
+      if (indCfg.ema30) overlays.push({ name: "EMA 30", color: "#ff9800", vals: cachedInds.ema30.slice(startIdx, endIdx) });
+      if (indCfg.vwap) overlays.push({ name: "VWAP", color: "#f5b700", vals: cachedInds.vwap.slice(startIdx, endIdx) });
 
-      document.getElementById("indPills").innerHTML = overlays.slice(0, 5).map(o => {
+      document.getElementById("indPills").innerHTML = overlays.map(o => {
         const lv = o.vals[o.vals.length - 1];
-        const vTxt = typeof lv === "number" ? lv.toFixed(1) : "";
-        return `<span class="ind-chip"><span style="color:${o.color};font-weight:700;">${o.name}</span> <span style="color:${o.color};">${vTxt}</span>${o.custom ? `<button onclick="removeCustomOverlay(${o.id})">✕</button>` : ""}</span>`;
+        return `<span class="ind-tag" style="color:${o.color};">${o.name}: ${typeof lv === "number" ? lv.toFixed(1) : ""}</span>`;
       }).join("");
 
       let minP = Infinity, maxP = -Infinity;
-      for (let i = 0; i < viewSlice.length; i++) {
-        if (viewSlice[i].low < minP) minP = viewSlice[i].low;
-        if (viewSlice[i].high > maxP) maxP = viewSlice[i].high;
-      }
+      slice.forEach(c => { if (c.low < minP) minP = c.low; if (c.high > maxP) maxP = c.high; });
       const pad = (maxP - minP) * 0.10 || 1;
       minP -= pad; maxP += pad;
       const range = maxP - minP;
@@ -800,24 +800,18 @@ plot(ta.ema(close, 100), color=color.orange)</textarea>
       for (let i = 0; i <= 5; i++) {
         const y = topPad + (cH / 5) * i;
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cW, y); ctx.stroke();
-        ctx.fillText((maxP - (range / 5) * i).toFixed(2), cW + 4, y + 3);
+        ctx.fillText((maxP - (range / 5) * i).toFixed(1), cW + 4, y + 3);
       }
-
-      const stepX = cW / viewSlice.length;
-      const timeStep = Math.max(6, Math.floor(viewSlice.length / 4));
-      for (let i = 0; i < viewSlice.length; i += timeStep) {
+      const stepX = cW / slice.length;
+      const tStep = Math.max(6, Math.floor(slice.length / 4));
+      for (let i = 0; i < slice.length; i += tStep) {
         const x = i * stepX + stepX / 2;
         ctx.beginPath(); ctx.moveTo(x, topPad); ctx.lineTo(x, H - timeH); ctx.stroke();
-        ctx.fillText(viewSlice[i].time || "", x - 12, H - 5);
+        ctx.fillText(slice[i].time || "", x - 12, H - 5);
       }
 
-      // Pivots
-      if (indConfig.pivots) {
-        [
-          { val: cachedInds.pdh, lbl: "PDH", col: "#089981" },
-          { val: cachedInds.pivot, lbl: "P", col: "#f5b700" },
-          { val: cachedInds.pdl, lbl: "PDL", col: "#f23645" }
-        ].forEach(lv => {
+      if (indCfg.pivots) {
+        [{ val: cachedInds.pdh, lbl: "PDH", col: "#089981" }, { val: cachedInds.pivot, lbl: "P", col: "#f5b700" }, { val: cachedInds.pdl, lbl: "PDL", col: "#f23645" }].forEach(lv => {
           if (lv.val >= minP && lv.val <= maxP) {
             const y = toY(lv.val);
             ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = lv.col;
@@ -827,56 +821,38 @@ plot(ta.ema(close, 100), color=color.orange)</textarea>
         });
       }
 
-      // Candlesticks
+      // Candles
       const bodyW = Math.max(2, stepX * 0.65);
-      for (let i = 0; i < viewSlice.length; i++) {
-        const c = viewSlice[i];
+      slice.forEach((c, i) => {
         const x = i * stepX + stepX / 2;
         const col = c.close >= c.open ? "#089981" : "#f23645";
         ctx.strokeStyle = col; ctx.fillStyle = col;
         ctx.beginPath(); ctx.moveTo(x, toY(c.high)); ctx.lineTo(x, toY(c.low)); ctx.stroke();
         const y1 = toY(c.open), y2 = toY(c.close);
         ctx.fillRect(x - bodyW / 2, Math.min(y1, y2), bodyW, Math.max(1.5, Math.abs(y2 - y1)));
-      }
+      });
 
-      overlays.forEach(o => drawLineArr(ctx, o.vals, stepX, toY, o.color));
+      overlays.forEach(o => drawLine(ctx, o.vals, stepX, toY, o.color));
 
-      if (indConfig.supertrend) {
-        const stSlice = cachedInds.stLine.slice(startIdx, endIdx);
-        const dirSlice = cachedInds.stDir.slice(startIdx, endIdx);
-        for (let i = 1; i < stSlice.length; i++) {
-          ctx.strokeStyle = dirSlice[i] === 1 ? "#089981" : "#f23645";
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.moveTo((i - 1) * stepX + stepX / 2, toY(stSlice[i - 1]));
-          ctx.lineTo(i * stepX + stepX / 2, toY(stSlice[i]));
-          ctx.stroke();
+      if (indCfg.supertrend) {
+        const stS = cachedInds.stLine.slice(startIdx, endIdx), dirS = cachedInds.stDir.slice(startIdx, endIdx);
+        for (let i = 1; i < stS.length; i++) {
+          ctx.strokeStyle = dirS[i] === 1 ? "#089981" : "#f23645";
+          ctx.beginPath(); ctx.moveTo((i - 1) * stepX + stepX / 2, toY(stS[i - 1])); ctx.lineTo(i * stepX + stepX / 2, toY(stS[i])); ctx.stroke();
         }
       }
 
-      if (indConfig.psar) {
-        const pSlice = cachedInds.psar.slice(startIdx, endIdx);
-        ctx.fillStyle = "#ff7043";
-        pSlice.forEach((v, i) => {
-          if (v >= minP && v <= maxP) {
-            ctx.beginPath(); ctx.arc(i * stepX + stepX / 2, toY(v), 1.8, 0, Math.PI * 2); ctx.fill();
-          }
-        });
-      }
-
-      if (indConfig.signals) {
+      if (indCfg.signals) {
         cachedInds.signals.forEach(m => {
           if (m.idx >= startIdx && m.idx < endIdx) {
             const x = (m.idx - startIdx) * stepX + stepX / 2;
             if (m.type === "BUY") {
               const y = toY(m.price) + 11;
-              ctx.fillStyle = "#089981";
-              ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x - 4, y); ctx.lineTo(x + 4, y); ctx.fill();
+              ctx.fillStyle = "#089981"; ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x - 4, y); ctx.lineTo(x + 4, y); ctx.fill();
               ctx.fillText("BUY", x - 9, y + 9);
             } else {
               const y = toY(m.price) - 11;
-              ctx.fillStyle = "#f23645";
-              ctx.beginPath(); ctx.moveTo(x, y + 6); ctx.lineTo(x - 4, y); ctx.lineTo(x + 4, y); ctx.fill();
+              ctx.fillStyle = "#f23645"; ctx.beginPath(); ctx.moveTo(x, y + 6); ctx.lineTo(x - 4, y); ctx.lineTo(x + 4, y); ctx.fill();
               ctx.fillText("SELL", x - 11, y - 3);
             }
           }
@@ -885,83 +861,34 @@ plot(ta.ema(close, 100), color=color.orange)</textarea>
 
       // Drawings
       [...drawings, ...(tempShape ? [tempShape] : [])].forEach(d => {
-        ctx.strokeStyle = "#2962ff"; ctx.fillStyle = "rgba(41,98,255,0.14)"; ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "#2962ff"; ctx.fillStyle = "rgba(41,98,255,0.14)";
         if (d.type === "HLINE") { const y = toY(d.p1); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cW, y); ctx.stroke(); }
         else if (d.type === "TREND") { ctx.beginPath(); ctx.moveTo(d.x1, toY(d.p1)); ctx.lineTo(d.x2, toY(d.p2)); ctx.stroke(); }
         else if (d.type === "RECT") {
           const y1 = toY(d.p1), y2 = toY(d.p2);
           ctx.fillRect(Math.min(d.x1, d.x2), Math.min(y1, y2), Math.abs(d.x2 - d.x1), Math.abs(y2 - y1));
           ctx.strokeRect(Math.min(d.x1, d.x2), Math.min(y1, y2), Math.abs(d.x2 - d.x1), Math.abs(y2 - y1));
-        } else if (d.type === "FIB") {
-          [0, 0.382, 0.5, 0.618, 1].forEach(lv => {
-            const yLv = toY(d.p1 + (d.p2 - d.p1) * lv);
-            ctx.beginPath(); ctx.moveTo(Math.min(d.x1, d.x2), yLv); ctx.lineTo(cW, yLv); ctx.stroke();
-          });
-        } else if (d.type === "LONG" || d.type === "SHORT") {
-          const yEntry = toY(d.p1);
-          const yStop = toY(d.p2);
-          const diff = d.p1 - d.p2;
-          const yTarget = toY(d.p1 + diff * 2);
-          const x1 = Math.min(d.x1, d.x2), w = Math.max(40, Math.abs(d.x2 - d.x1));
-          ctx.fillStyle = "rgba(8, 153, 129, 0.22)";
-          ctx.fillRect(x1, Math.min(yEntry, yTarget), w, Math.abs(yTarget - yEntry));
-          ctx.fillStyle = "rgba(242, 54, 69, 0.22)";
-          ctx.fillRect(x1, Math.min(yEntry, yStop), w, Math.abs(yStop - yEntry));
         }
       });
 
-      // Lower Oscillator Sub-Pane
-      if (hasOsc) {
+      if (indCfg.rsi) {
         const oscTop = topPad + cH;
         ctx.fillStyle = "#161a25"; ctx.fillRect(0, oscTop, cW, oscH);
-        ctx.strokeStyle = "#2a2e39"; ctx.beginPath(); ctx.moveTo(0, oscTop); ctx.lineTo(W, oscTop); ctx.stroke();
-
-        if (indConfig.oscillator === "RSI") {
-          const rSlice = cachedInds.rsi.slice(startIdx, endIdx);
-          const toOscY = v => oscTop + oscH - (v / 100) * oscH;
-          ctx.save(); ctx.setLineDash([2, 2]); ctx.strokeStyle = "#454a59";
-          ctx.beginPath(); ctx.moveTo(0, toOscY(70)); ctx.lineTo(cW, toOscY(70));
-          ctx.moveTo(0, toOscY(30)); ctx.lineTo(cW, toOscY(30)); ctx.stroke(); ctx.restore();
-          drawLineArr(ctx, rSlice, stepX, toOscY, "#ba68c8");
-          ctx.fillStyle = "#ba68c8"; ctx.fillText(`RSI(14): ${rSlice[rSlice.length - 1].toFixed(1)}`, 6, oscTop + 11);
-        } else if (indConfig.oscillator === "MACD") {
-          const mSlice = cachedInds.macdLine.slice(startIdx, endIdx);
-          const sSlice = cachedInds.macdSig.slice(startIdx, endIdx);
-          const hSlice = cachedInds.macdHist.slice(startIdx, endIdx);
-          let mMax = 0.5;
-          mSlice.forEach(v => { if (Math.abs(v) > mMax) mMax = Math.abs(v); });
-          const toMY = v => oscTop + oscH / 2 - (v / (mMax * 1.2)) * (oscH / 2);
-          hSlice.forEach((v, i) => {
-            const x = i * stepX + stepX / 2, y0 = toMY(0), yv = toMY(v);
-            ctx.fillStyle = v >= 0 ? "rgba(8,153,129,0.5)" : "rgba(242,54,69,0.5)";
-            ctx.fillRect(x - bodyW / 2, Math.min(y0, yv), bodyW, Math.max(1, Math.abs(yv - y0)));
-          });
-          drawLineArr(ctx, mSlice, stepX, toMY, "#29b6f6");
-          drawLineArr(ctx, sSlice, stepX, toMY, "#ff9800");
-        } else if (indConfig.oscillator === "ADX") {
-          const aSlice = cachedInds.adx.slice(startIdx, endIdx);
-          const toAY = v => oscTop + oscH - (v / 60) * oscH;
-          drawLineArr(ctx, aSlice, stepX, toAY, "#ffa726");
-          ctx.fillStyle = "#ffa726"; ctx.fillText(`ADX(14): ${aSlice[aSlice.length - 1].toFixed(1)}`, 6, oscTop + 11);
-        }
+        const rS = cachedInds.rsi.slice(startIdx, endIdx);
+        const toRY = v => oscTop + oscH - (v / 100) * oscH;
+        drawLine(ctx, rS, stepX, toRY, "#ba68c8");
+        ctx.fillStyle = "#ba68c8"; ctx.fillText(`RSI(14): ${rS[rS.length - 1].toFixed(1)}`, 6, oscTop + 11);
       }
 
-      // TradingView Watermark + Axis + Live Price Tag
-      ctx.fillStyle = "rgba(255,255,255,0.12)";
-      ctx.font = "bold 12px sans-serif";
-      ctx.fillText("TradingView", 10, topPad + cH - 8);
-
-      ctx.strokeStyle = "#2a2e39";
-      ctx.beginPath(); ctx.moveTo(cW, 0); ctx.lineTo(cW, H); ctx.moveTo(0, H - timeH); ctx.lineTo(W, H - timeH); ctx.stroke();
-
-      const last = viewSlice[viewSlice.length - 1];
+      // Live Price Tag
+      const last = slice[slice.length - 1];
       const yLtp = toY(last.close);
       const ltpCol = last.close >= last.open ? "#089981" : "#f23645";
       ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = ltpCol;
       ctx.beginPath(); ctx.moveTo(0, yLtp); ctx.lineTo(cW, yLtp); ctx.stroke(); ctx.restore();
       ctx.fillStyle = ltpCol; ctx.fillRect(cW + 1, yLtp - 9, axisW - 2, 18);
       ctx.fillStyle = "#fff"; ctx.font = "bold 10px sans-serif";
-      ctx.fillText(last.close.toFixed(2), cW + 4, yLtp + 3);
+      ctx.fillText(last.close.toFixed(1), cW + 4, yLtp + 3);
 
       // Crosshair
       if (crosshair && crosshair.x < cW && crosshair.y < topPad + cH) {
@@ -970,31 +897,27 @@ plot(ta.ema(close, 100), color=color.orange)</textarea>
         ctx.moveTo(0, crosshair.y); ctx.lineTo(cW, crosshair.y); ctx.stroke(); ctx.restore();
         const cp = toP(crosshair.y);
         ctx.fillStyle = "#363a45"; ctx.fillRect(cW + 1, crosshair.y - 9, axisW - 2, 18);
-        ctx.fillStyle = "#fff"; ctx.fillText(cp.toFixed(2), cW + 4, crosshair.y + 3);
+        ctx.fillStyle = "#fff"; ctx.fillText(cp.toFixed(1), cW + 4, crosshair.y + 3);
 
-        const idx = Math.min(viewSlice.length - 1, Math.max(0, Math.floor(crosshair.x / stepX)));
-        const hc = viewSlice[idx];
-        if (hc) {
-          document.getElementById("hudOhlc").textContent =
-            `O${hc.open.toFixed(2)} H${hc.high.toFixed(2)} L${hc.low.toFixed(2)} C${hc.close.toFixed(2)}`;
-        }
+        const idx = Math.min(slice.length - 1, Math.max(0, Math.floor(crosshair.x / stepX)));
+        const hc = slice[idx];
+        if (hc) document.getElementById("hudOhlc").textContent = `O ${hc.open.toFixed(2)} H ${hc.high.toFixed(2)} L ${hc.low.toFixed(2)} C ${hc.close.toFixed(2)}`;
       }
       canvas._toP = toP;
     }
 
-    function drawLineArr(ctx, arr, stepX, toY, color) {
+    function drawLine(ctx, arr, stepX, toY, color) {
       ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath();
       let started = false;
-      for (let i = 0; i < arr.length; i++) {
-        const v = arr[i];
-        if (typeof v !== "number" || !isFinite(v)) continue;
+      arr.forEach((v, i) => {
+        if (typeof v !== "number" || !isFinite(v)) return;
         const x = i * stepX + stepX / 2, y = toY(v);
         if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
-      }
+      });
       ctx.stroke();
     }
 
-    // --- SMOOTH 1-FINGER SCROLL & 2-FINGER PINCH ZOOM ---
+    // --- TOUCH SCROLL & PINCH ZOOM ---
     const tvCanvas = document.getElementById("tvCanvas");
     tvCanvas.addEventListener("touchstart", e => {
       if (e.touches.length === 2) {
@@ -1003,15 +926,13 @@ plot(ta.ema(close, 100), color=color.orange)</textarea>
         pinchStartCount = viewCount;
       }
     }, { passive: true });
-
     tvCanvas.addEventListener("touchmove", e => {
       if (e.touches.length === 2 && pinchStartDist > 0) {
         const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-        viewCount = Math.min(220, Math.max(15, pinchStartCount * (pinchStartDist / Math.max(10, dist))));
+        viewCount = Math.min(200, Math.max(15, pinchStartCount * (pinchStartDist / Math.max(10, dist))));
         scheduleRender();
       }
     }, { passive: true });
-
     tvCanvas.addEventListener("pointerdown", e => {
       if (e.pointerType === "touch" && !e.isPrimary) return;
       tvCanvas.setPointerCapture(e.pointerId);
@@ -1020,13 +941,9 @@ plot(ta.ema(close, 100), color=color.orange)</textarea>
       if (!tvCanvas._toP) return;
       const p = tvCanvas._toP(y);
       if (activeTool === "HLINE") { drawings.push({ type: "HLINE", p1: p }); scheduleRender(); }
-      else if (["TREND", "RECT", "FIB", "LONG", "SHORT"].includes(activeTool)) {
-        tempShape = { type: activeTool, x1: x, p1: p, x2: x, p2: p };
-      } else {
-        isDragging = true; dragStartX = x; dragStartOffset = panOffset; crosshair = { x, y }; scheduleRender();
-      }
+      else if (activeTool === "TREND" || activeTool === "RECT") { tempShape = { type: activeTool, x1: x, p1: p, x2: x, p2: p }; }
+      else { isDragging = true; dragStartX = x; dragStartOffset = panOffset; crosshair = { x, y }; scheduleRender(); }
     });
-
     tvCanvas.addEventListener("pointermove", e => {
       if (e.pointerType === "touch" && !e.isPrimary) return;
       const r = tvCanvas.getBoundingClientRect();
@@ -1034,52 +951,39 @@ plot(ta.ema(close, 100), color=color.orange)</textarea>
       if (!tvCanvas._toP) return;
       if (tempShape) { tempShape.x2 = x; tempShape.p2 = tvCanvas._toP(y); scheduleRender(); }
       else if (isDragging) {
-        const pxPerCandle = Math.max(3, (r.width - 58) / viewCount);
+        const pxPerCandle = Math.max(3, (r.width - 56) / viewCount);
         panOffset = dragStartOffset + (x - dragStartX) / pxPerCandle;
         crosshair = { x, y };
         scheduleRender();
       }
     });
-
     tvCanvas.addEventListener("pointerup", () => {
       isDragging = false;
       if (tempShape) { drawings.push(tempShape); tempShape = null; scheduleRender(); }
     });
 
-    if (typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(() => scheduleRender()).observe(document.getElementById("chartWrap"));
-    }
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => scheduleRender()).observe(document.getElementById("chartWrap"));
 
     function setTool(t) {
       activeTool = t;
-      document.querySelectorAll(".tv-left .tool-btn").forEach(b => b.classList.remove("active"));
-      const map = { CROSS: "toolCross", TREND: "toolTrend", HLINE: "toolHline", FIB: "toolFib", RECT: "toolRect", LONG: "toolLong", SHORT: "toolShort" };
+      document.querySelectorAll(".t-btn").forEach(b => b.classList.remove("active"));
+      const map = { CROSS: "toolCross", TREND: "toolTrend", HLINE: "toolHline", RECT: "toolRect" };
       if (map[t]) document.getElementById(map[t]).classList.add("active");
     }
     function clearDrawings() { drawings = []; scheduleRender(); }
-    function resetZoom() { viewCount = 65; panOffset = 0; crosshair = null; scheduleRender(); }
-    function stepReplay() { if (candles.length > 25) { candles.pop(); recomputeIndicators(); updateHud(); scheduleRender(); } }
-    function setZoomCount(cnt, btn) {
-      viewCount = cnt; panOffset = 0;
-      document.querySelectorAll(".r-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      scheduleRender();
-    }
+    function resetZoom() { viewCount = 60; panOffset = 0; crosshair = null; scheduleRender(); }
 
-    // --- DATA & HUD ---
+    // --- DATA LOADER ---
     async function loadChartData() {
       document.getElementById("hdrSym").textContent = currentStock.sym;
       panOffset = 0;
       if (currentStock.isOption || !currentStock.yahoo) { buildSimulatedCandles(); return; }
       const tfCfg = TF_MAP[currentTf];
       const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${currentStock.yahoo}?interval=${tfCfg.interval}&range=${tfCfg.range}`;
-      const proxies = [
-        `https://corsproxy.io/?${encodeURIComponent(yahooUrl)}`,
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`
-      ];
-      for (const proxyUrl of proxies) {
+      const proxies = [`https://corsproxy.io/?${encodeURIComponent(yahooUrl)}`, `https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`];
+      for (const pUrl of proxies) {
         try {
-          const res = await fetch(proxyUrl);
+          const res = await fetch(pUrl);
           if (!res.ok) continue;
           const json = await res.json();
           const result = json.chart.result[0];
@@ -1089,18 +993,14 @@ plot(ta.ema(close, 100), color=color.orange)</textarea>
           for (let i = 0; i < q.close.length; i++) {
             if (q.open[i] != null && q.close[i] != null) {
               const d = new Date((ts[i] || Date.now() / 1000) * 1000);
-              const tLabel = currentTf.includes("d") || currentTf.includes("wk")
-                ? `${d.getDate()}/${d.getMonth() + 1}`
-                : `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+              const tLabel = currentTf === "1d" ? `${d.getDate()}/${d.getMonth() + 1}` : `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
               list.push({ open: +q.open[i].toFixed(2), high: +q.high[i].toFixed(2), low: +q.low[i].toFixed(2), close: +q.close[i].toFixed(2), vol: q.volume[i] || 1500, time: tLabel });
             }
           }
           if (list.length > 10) {
-            candles = list.slice(-220);
+            candles = list.slice(-200);
             currentStock.base = result.meta.chartPreviousClose || candles[0].open;
-            recomputeIndicators();
-            updateHud();
-            scheduleRender();
+            recomputeIndicators(); updateHud(); scheduleRender();
             return;
           }
         } catch (e) {}
@@ -1111,228 +1011,140 @@ plot(ta.ema(close, 100), color=color.orange)</textarea>
     function buildSimulatedCandles() {
       const mult = TF_MAP[currentTf].mult;
       const base = currentStock.base || 200;
-      const step = Math.max(0.01, base * (currentStock.isOption ? 0.014 : 0.0012));
+      const step = Math.max(0.05, base * (currentStock.isOption ? 0.014 : 0.0012));
       candles = [];
-      let price = Math.max(0.1, base - step * mult * 5);
+      let price = Math.max(1, base - step * mult * 5);
       const now = Date.now();
-      for (let i = 0; i < 200; i++) {
+      for (let i = 0; i < 180; i++) {
         const open = price;
-        const close = Math.max(0.05, +(open + (Math.random() - 0.48) * step * mult * 1.5).toFixed(2));
+        const close = Math.max(0.5, +(open + (Math.random() - 0.48) * step * mult * 1.5).toFixed(2));
         const high = +(Math.max(open, close) + Math.random() * step * mult * 0.7).toFixed(2);
-        const low = Math.max(0.02, +(Math.min(open, close) - Math.random() * step * mult * 0.7).toFixed(2));
-        const d = new Date(now - (200 - i) * 300000);
-        const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-        candles.push({ open, high, low, close, vol: 2000 + Math.floor(Math.random() * 4000), time });
+        const low = Math.max(0.1, +(Math.min(open, close) - Math.random() * step * mult * 0.7).toFixed(2));
+        const d = new Date(now - (180 - i) * 300000);
+        candles.push({ open, high, low, close, vol: 2500, time: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` });
         price = close;
       }
-      recomputeIndicators();
-      updateHud();
-      scheduleRender();
+      recomputeIndicators(); updateHud(); scheduleRender();
     }
 
     function updateHud() {
       if (candles.length === 0) return;
       const last = candles[candles.length - 1];
-      document.getElementById("hudSym").textContent = `${currentStock.name} · ${currentTf.toUpperCase()} · ${currentStock.assetClass}`;
-      document.getElementById("hudOhlc").textContent = `O${last.open.toFixed(2)} H${last.high.toFixed(2)} L${last.low.toFixed(2)} C${last.close.toFixed(2)}`;
+      document.getElementById("hudSym").textContent = `${currentStock.sym} · ${currentTf.toUpperCase()} · NSE`;
+      document.getElementById("hudOhlc").textContent = `O ${last.open.toFixed(2)} H ${last.high.toFixed(2)} L ${last.low.toFixed(2)} C ${last.close.toFixed(2)}`;
       const pStr = last.close.toLocaleString("en-IN", { minimumFractionDigits: 2 });
       document.getElementById("sellBoxVal").textContent = pStr;
       document.getElementById("buyBoxVal").textContent = pStr;
-      document.getElementById("balReadout").textContent = `Bal: ₹${(balance / 1000).toFixed(0)}K`;
     }
 
-    function setTf(tf, btn) {
-      currentTf = tf;
-      document.querySelectorAll(".tf-pill").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-      loadChartData();
+    function setTf(tf) { currentTf = tf; loadChartData(); }
+
+    // --- STOCKS, OPTIONS & INDICATORS UI ---
+    function renderStocks() {
+      const q = document.getElementById("stockSearch").value.trim().toUpperCase();
+      const filtered = INSTRUMENTS.filter(s => !q || s.sym.includes(q) || s.name.toUpperCase().includes(q));
+      document.getElementById("stocksList").innerHTML = filtered.map(s => `
+        <div class="stock-row">
+          <div style="flex:1;cursor:pointer;" onclick="selectStock('${s.sym}')">
+            <strong style="color:#fff;font-size:13px;">${s.sym}</strong> <span style="font-size:10px;color:var(--muted);">Dhan ID: ${s.secId}</span>
+            <div style="font-size:11px;color:var(--muted);">${s.name} · Lot: ${s.lot}</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="sm-btn" onclick="selectStock('${s.sym}')">Chart</button>
+            <button class="sm-btn" style="border-color:var(--gold);color:var(--gold);" onclick="openOptionChainFor('${s.sym}')">Options</button>
+          </div>
+        </div>
+      `).join("");
     }
 
-    // --- BENCHMARKS & SCREENER ---
-    function renderBenchmarks() {
-      document.getElementById("benchmarksGrid").innerHTML = BENCHMARKS.map(b => {
-        const up = b.chgPct >= 0;
-        return `<div class="bench-box" onclick="selectAsset('${b.sym}')"><div class="b-top"><span>${b.sym}</span><span class="pill ${up ? "p-up" : "p-dn"}">${up ? "+" : ""}${b.chgPct.toFixed(2)}%</span></div><div class="b-val">${b.cur}${b.price.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div></div>`;
-      }).join("");
-    }
-    function setAssetClass(cls, btn) {
-      activeAssetClass = cls;
-      document.querySelectorAll("#assetTabs .c-tab").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      renderScreener();
-    }
-    function setScannerMode(sc, btn) {
-      activeScannerMode = sc;
-      document.querySelectorAll("#scannerTabs .s-tab").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      renderScreener();
-    }
-    function renderScreener() {
-      const q = document.getElementById("mktSearchInp").value.trim().toUpperCase();
-      let list = ALL_ASSETS.filter(a => {
-        if (!q && a.assetClass !== activeAssetClass) return false;
-        if (q && !(a.sym.includes(q) || a.name.toUpperCase().includes(q))) return false;
-        if (activeScannerMode === "GAINERS" && a.chgPct <= 0) return false;
-        if (activeScannerMode === "LOSERS" && a.chgPct >= 0) return false;
-        return true;
-      });
-      if (activeScannerMode === "GAINERS") list.sort((a, b) => b.chgPct - a.chgPct);
-      else if (activeScannerMode === "LOSERS") list.sort((a, b) => a.chgPct - b.chgPct);
-      else if (activeScannerMode === "VOLUME") list.sort((a, b) => b.volNum - a.volNum);
-      else if (activeScannerMode === "VOLATILE") list.sort((a, b) => b.volatPct - a.volatPct);
-
-      document.getElementById("screenerBody").innerHTML = list.map(a => {
-        const up = a.chgPct >= 0;
-        const metric = activeScannerMode === "VOLATILE" ? `${a.volatPct.toFixed(2)}%` : a.volStr;
-        return `<tr style="cursor:pointer;" onclick="selectAsset('${a.sym.replace(/'/g, "\\'")}')"><td><strong style="color:#fff;">${a.sym}</strong><div style="font-size:9px;color:var(--muted);">${a.name}</div></td><td style="text-align:right;font-weight:700;color:#fff;">${a.cur}${a.base.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td><td style="text-align:right;"><span class="pill ${up ? "p-up" : "p-dn"}">${up ? "+" : ""}${a.chgPct.toFixed(2)}%</span></td><td style="text-align:right;color:var(--muted);">${metric}</td></tr>`;
-      }).join("");
-    }
-    function selectAsset(sym) {
-      const found = ALL_ASSETS.find(a => a.sym === sym);
+    function selectStock(sym) {
+      const found = INSTRUMENTS.find(s => s.sym === sym);
       if (!found) return;
       currentStock = found;
-      if (found.lot) document.getElementById("orderQtyInput").value = found.lot;
+      document.getElementById("qtyInput").value = found.lot;
       drawings = [];
       closeDrawers();
       loadChartData();
     }
-    function openExactSym() {
-      const raw = document.getElementById("exactSymInp").value.trim().toUpperCase();
-      if (!raw) return;
-      if (!seenSyms.has(raw)) {
-        seenSyms.add(raw);
-        ALL_ASSETS.unshift({ sym: raw, yahoo: `${encodeURIComponent(raw)}.NS`, name: `${raw} (NSE)`, assetClass: "IN_STOCK", base: 500, chgPct: 0.5, volNum: 1000000, volStr: "1.0M", volatPct: 1.5, lot: 250, cur: "₹", isFO: true });
-        populateOcSelect();
-      }
-      document.getElementById("exactSymInp").value = "";
-      selectAsset(raw);
+
+    function openOptionChainFor(sym) {
+      const sel = document.getElementById("ocUndSel");
+      sel.innerHTML = INSTRUMENTS.map(s => `<option value="${s.sym}">${s.sym} (Lot ${s.lot})</option>`).join("");
+      if ([...sel.options].some(o => o.value === sym)) sel.value = sym;
+      openDrawer("drawerOptions", document.getElementById("navOptions"));
     }
 
-    // --- OPTION CHAIN ---
-    function getStrikeStep(sym, spot) {
-      if (sym === "NIFTY" || sym === "FINNIFTY") return 50;
-      if (sym === "BANKNIFTY" || sym === "SENSEX") return 100;
-      if (spot < 250) return 2.5;
-      if (spot < 500) return 5;
-      if (spot < 1500) return 10;
-      return 20;
-    }
-    function populateOcSelect() {
-      const sel = document.getElementById("ocUndSel");
-      const list = ALL_ASSETS.filter(a => a.isFO || a.assetClass === "INDEX");
-      sel.innerHTML = list.map(s => `<option value="${s.sym}">${s.sym} (Lot ${s.lot || 500})</option>`).join("");
-    }
     function renderOptionChain() {
-      const und = document.getElementById("ocUndSel").value || "NIFTY";
-      const obj = ALL_ASSETS.find(s => s.sym === und) || ALL_ASSETS[0];
-      const lot = obj.lot || 500;
+      const und = document.getElementById("ocUndSel").value || "NIFTY 50";
+      const obj = INSTRUMENTS.find(s => s.sym === und) || INSTRUMENTS[0];
       const spot = (currentStock.sym === und && candles.length > 0) ? candles[candles.length - 1].close : obj.base;
-      const step = getStrikeStep(und, spot);
+      const step = und === "NIFTY 50" || und === "FINNIFTY" ? 50 : und === "BANK NIFTY" || und === "SENSEX" ? 100 : 10;
       document.getElementById("ocSpotLbl").textContent = `₹${spot.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
       const atm = Math.round(spot / step) * step;
+
       let rows = "";
       for (let off = -6; off <= 6; off++) {
         const strike = +(atm + off * step).toFixed(2);
         const ceLtp = +(Math.max(0, spot - strike) + Math.max(2, (step * 1.35) * Math.exp(-Math.abs(off) * 0.28))).toFixed(2);
         const peLtp = +(Math.max(0, strike - spot) + Math.max(2, (step * 1.35) * Math.exp(-Math.abs(off) * 0.28))).toFixed(2);
-        const ceName = `${und} ${strike} CE`;
-        const peName = `${und} ${strike} PE`;
-        rows += `<tr style="${strike === atm ? "background:rgba(41,98,255,0.16);" : ""}"><td><button class="oc-btn" style="background:var(--bg);color:#fff;border:1px solid var(--border);" onclick="openOptionChart('${ceName}',${ceLtp},${lot})">C</button><button class="oc-btn" style="background:var(--green);color:#fff;" onclick="tradeOption('${ceName}','BUY',${ceLtp},${lot})">B</button></td><td class="up"><strong>₹${ceLtp}</strong></td><td class="oc-str">${strike}</td><td class="down"><strong>₹${peLtp}</strong></td><td><button class="oc-btn" style="background:var(--green);color:#fff;" onclick="tradeOption('${peName}','BUY',${peLtp},${lot})">B</button><button class="oc-btn" style="background:var(--bg);color:#fff;border:1px solid var(--border);" onclick="openOptionChart('${peName}',${peLtp},${lot})">C</button></td></tr>`;
+        const ceName = `${und.replace(/\s+/g, "")} ${strike} CE`;
+        const peName = `${und.replace(/\s+/g, "")} ${strike} PE`;
+        rows += `<tr style="${strike === atm ? "background:rgba(41,98,255,0.16);" : ""}"><td><button class="oc-act" style="background:var(--bg);color:#fff;border:1px solid var(--border);" onclick="openOptionChart('${ceName}',${ceLtp},${obj.lot})">Chart</button><button class="oc-act" style="background:var(--green);color:#fff;" onclick="tradeOption('${ceName}','BUY',${ceLtp},${obj.lot})">B</button></td><td class="up"><strong>₹${ceLtp}</strong></td><td class="oc-str">${strike}</td><td class="down"><strong>₹${peLtp}</strong></td><td><button class="oc-act" style="background:var(--green);color:#fff;" onclick="tradeOption('${peName}','BUY',${peLtp},${obj.lot})">B</button><button class="oc-act" style="background:var(--bg);color:#fff;border:1px solid var(--border);" onclick="openOptionChart('${peName}',${peLtp},${obj.lot})">Chart</button></td></tr>`;
       }
       document.getElementById("ocBody").innerHTML = rows;
     }
+
     function openOptionChart(contract, ltp, lot) {
-      currentStock = { sym: contract, yahoo: null, name: `${contract} Option`, assetClass: "OPTION", base: ltp, lot, cur: "₹", isOption: true };
-      document.getElementById("orderQtyInput").value = lot;
+      currentStock = { sym: contract, yahoo: null, secId: "52175", seg: "NSE_FNO", name: contract, base: ltp, lot, isOption: true };
+      document.getElementById("qtyInput").value = lot;
       drawings = [];
       closeDrawers();
       buildSimulatedCandles();
     }
+
     function tradeOption(contract, side, ltp, lot) {
-      if (mode === "PAPER") {
-        positions.push({ id: Date.now(), symbol: contract, side, qty: lot, entry: ltp });
-        localStorage.setItem("asm_v12_pos", JSON.stringify(positions));
-        renderPositions();
-        alert(`PAPER OPTION ${side}: ${lot} Qty ${contract} @ ₹${ltp}`);
-      } else sendLiveOrder(contract, side, lot);
+      currentStock = { sym: contract, yahoo: null, secId: "52175", seg: "NSE_FNO", name: contract, base: ltp, lot, isOption: true };
+      document.getElementById("qtyInput").value = lot;
+      placeOrder(side);
     }
 
-    // --- ORDERS, DRAWERS & CLOCK ---
-    function quickOrder(side) {
-      const qty = parseInt(document.getElementById("orderQtyInput").value) || 1;
-      const ltp = candles.length > 0 ? candles[candles.length - 1].close : currentStock.base;
-      if (mode === "PAPER") {
-        positions.push({ id: Date.now(), symbol: currentStock.sym, side, qty, entry: ltp });
-        localStorage.setItem("asm_v12_pos", JSON.stringify(positions));
-        renderPositions();
-        alert(`PAPER ${side}: ${qty} ${currentStock.sym} @ ${ltp}`);
-      } else sendLiveOrder(currentStock.sym, side, qty);
+    function renderIndGrid() {
+      document.getElementById("indGrid").innerHTML = IND_LIST.map(item => `
+        <button class="ind-btn ${indCfg[item.key] ? "on" : ""}" onclick="toggleInd('${item.key}')">
+          <span><span style="color:${item.color};">●</span> ${item.label}</span>
+          <span>${indCfg[item.key] ? "ON" : "OFF"}</span>
+        </button>
+      `).join("");
     }
-    async function sendLiveOrder(symbol, side, qty) {
-      const url = document.getElementById("apiUrl").value.trim();
-      const cid = document.getElementById("apiCid").value.trim();
-      const tok = document.getElementById("apiTok").value.trim();
-      if (!url || !cid || !tok) { alert("Enter Dhan Client ID, Access Token, and Static IP Bridge URL in API settings first."); return; }
-      try {
-        const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dhanClientId: cid, accessToken: tok, symbol, transactionType: side, quantity: qty }) });
-        alert("Dhan Response: " + JSON.stringify(await r.json()));
-      } catch (e) { alert("Bridge Error: " + e.message); }
+    function toggleInd(key) {
+      indCfg[key] = !indCfg[key];
+      localStorage.setItem("asm_dhan_ind", JSON.stringify(indCfg));
+      renderIndGrid();
+      scheduleRender();
     }
-    function renderPositions() {
-      updateHud();
-      const tbody = document.getElementById("posBody");
-      if (positions.length === 0) { tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);text-align:center;">No active positions</td></tr>`; return; }
-      const ltp = candles.length > 0 ? candles[candles.length - 1].close : currentStock.base;
-      tbody.innerHTML = positions.map(p => {
-        const cur = p.symbol === currentStock.sym ? ltp : p.entry;
-        const pnl = p.side === "BUY" ? (cur - p.entry) * p.qty : (p.entry - cur) * p.qty;
-        return `<tr><td><strong>${p.symbol}</strong></td><td class="${p.side === "BUY" ? "up" : "down"}">${p.side}</td><td>${p.qty}</td><td class="${pnl >= 0 ? "up" : "down"}">${pnl >= 0 ? "+" : ""}₹${pnl.toFixed(0)}</td><td><button onclick="exitPos(${p.id},${pnl})" style="background:var(--red);color:#fff;border:none;padding:2px 6px;border-radius:3px;font-size:9px;">X</button></td></tr>`;
-      }).join("");
+
+    function openDrawer(id, btn) {
+      document.querySelectorAll(".drawer").forEach(d => d.classList.remove("open"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(id).classList.add("open");
+      if (btn) btn.classList.add("active");
+      if (id === "drawerStocks") renderStocks();
+      if (id === "drawerOptions") renderOptionChain();
+      if (id === "drawerInds") renderIndGrid();
+      if (id === "drawerOrders") renderPositions();
     }
-    function exitPos(id, pnl) {
-      balance += pnl; localStorage.setItem("asm_v12_bal", balance);
-      positions = positions.filter(p => p.id !== id); localStorage.setItem("asm_v12_pos", JSON.stringify(positions));
-      renderPositions();
-    }
-    function resetPaper() {
-      balance = 100000; positions = []; localStorage.setItem("asm_v12_bal", balance); localStorage.setItem("asm_v12_pos", JSON.stringify(positions));
-      renderPositions();
-    }
-    function toggleMode() {
-      mode = mode === "PAPER" ? "LIVE" : "PAPER";
-      const tag = document.getElementById("modeTag");
-      tag.textContent = mode;
-      tag.style.color = mode === "PAPER" ? "var(--green)" : "var(--blue)";
-    }
-    function toggleDrawer(id) {
-      const el = document.getElementById(id);
-      const isOpen = el.classList.contains("open");
-      closeDrawers();
-      if (!isOpen) {
-        el.classList.add("open");
-        if (id === "drawerMarkets") { renderBenchmarks(); renderScreener(); }
-        if (id === "drawerIndicators") renderIndicatorGrid();
-        if (id === "drawerOptions") renderOptionChain();
-        if (id === "drawerTrade") renderPositions();
-      }
-    }
-    function closeDrawers() {
-      document.querySelectorAll(".tv-drawer").forEach(d => d.classList.remove("open"));
+    function closeDrawers(btn) {
+      document.querySelectorAll(".drawer").forEach(d => d.classList.remove("open"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      (btn || document.getElementById("navChart")).classList.add("active");
       setTimeout(scheduleRender, 30);
-    }
-    function saveApi() {
-      localStorage.setItem("asm_v12_cid", document.getElementById("apiCid").value);
-      localStorage.setItem("asm_v12_url", document.getElementById("apiUrl").value);
-      alert("Saved DhanHQ API Settings!");
     }
 
     setInterval(() => {
-      const now = new Date();
-      document.getElementById("istClock").textContent = `${now.toTimeString().slice(0, 8)} UTC+5:30`;
       if (candles.length === 0 || isDragging) return;
       const last = candles[candles.length - 1];
-      const step = Math.max(0.01, (currentStock.base || 150) * (currentStock.isOption ? 0.005 : 0.0003));
-      last.close = Math.max(0.05, +(last.close + (Math.random() - 0.49) * step).toFixed(2));
+      const step = Math.max(0.05, (currentStock.base || 150) * (currentStock.isOption ? 0.005 : 0.0003));
+      last.close = Math.max(0.5, +(last.close + (Math.random() - 0.49) * step).toFixed(2));
       if (last.close > last.high) last.high = last.close;
       if (last.close < last.low) last.low = last.close;
       recomputeIndicators();
@@ -1341,9 +1153,11 @@ plot(ta.ema(close, 100), color=color.orange)</textarea>
     }, 1000);
 
     window.addEventListener("load", () => {
-      document.getElementById("apiCid").value = localStorage.getItem("asm_v12_cid") || "";
-      document.getElementById("apiUrl").value = localStorage.getItem("asm_v12_url") || "";
-      populateOcSelect();
+      document.getElementById("dhanClientId").value = localStorage.getItem("asm_dhan_cid") || "";
+      document.getElementById("dhanAccessToken").value = localStorage.getItem("asm_dhan_tok") || "";
+      document.getElementById("dhanProductType").value = localStorage.getItem("asm_dhan_prod") || "INTRADAY";
+      document.getElementById("dhanBridgeUrl").value = localStorage.getItem("asm_dhan_url") || "";
+      updateMarginHud();
       loadChartData();
     });
   </script>
